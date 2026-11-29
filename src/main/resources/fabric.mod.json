@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "moderacion-minebosh-tabs",
-  "version": "${version}",
+  "version": "1.0.0",
   "name": "LambDynamicLights - Dynamic Lights",
   "description": "Dynamic lights.",
   "authors": [
@@ -25,7 +25,9 @@
   },
   "custom": {
     "modmenu": {
-      "badges": ["library"]
+      "badges": [
+        "library"
+      ]
     }
   }
 }
