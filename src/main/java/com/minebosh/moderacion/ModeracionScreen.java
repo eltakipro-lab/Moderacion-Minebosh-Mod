@@ -20,20 +20,20 @@ import java.util.function.IntUnaryOperator;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.class_124;
-import net.minecraft.class_2561;
-import net.minecraft.class_2583;
-import net.minecraft.class_310;
-import net.minecraft.class_327;
-import net.minecraft.class_332;
-import net.minecraft.class_342;
-import net.minecraft.class_4185;
-import net.minecraft.class_437;
-import net.minecraft.class_5250;
-import net.minecraft.class_5481;
-import net.minecraft.class_640;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.OrderedText;
+import net.minecraft.text.Style;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 
-public class ModeracionScreen extends class_437 {
+public class ModeracionScreen extends Screen {
    // ===== Paleta navideña =====
    private static final int ROJO = 0xFFC0302F;
    private static final int ROJO_HOVER = 0xFFE04848;
@@ -88,8 +88,8 @@ public class ModeracionScreen extends class_437 {
    private int modModo = 0; // 0 = mute, 1 = /ban, 2 = /ipban (solo Mod)
    private boolean usarIp = false; // /ban o /ipban en Baneos y T-Mod
 
-   private class_342 campoUsuario;
-   private class_342 campoModalidad;
+   private TextFieldWidget campoUsuario;
+   private TextFieldWidget campoModalidad;
    private String ultimoUsuario = "";
    private String ultimaModalidad = "";
    private String ultimoNickMute = "";
@@ -97,27 +97,27 @@ public class ModeracionScreen extends class_437 {
    private String ultimoNickBan = "";
    private String ultimoRazonBan = "";
 
-   private class_2561 mensaje;
+   private Text mensaje;
 
    private Config.Motivo motivoMuteSel;
    private Config.Motivo motivoBanSel;
    private Config.Motivo motivoTModSel;
    private Config.Motivo motivoModSel;
 
-   private class_4185 tabMutesBtn;
-   private class_4185 tabBaneosBtn;
-   private class_4185 tabTModBtn;
-   private class_4185 tabModBtn;
-   private class_4185 historialBtn;
-   private class_4185 ssComandoBtn;
-   private class_4185 logsBtn;
-   private class_4185 motivoBtn;
-   private class_4185 nivelBtn;
-   private class_4185 ejecutarBtn;
-   private class_4185 ipBtn;
-   private class_4185 copiarMuteBtn;
-   private class_4185 copiarBanBtn;
-   private class_4185 serverBtn;
+   private ButtonWidget tabMutesBtn;
+   private ButtonWidget tabBaneosBtn;
+   private ButtonWidget tabTModBtn;
+   private ButtonWidget tabModBtn;
+   private ButtonWidget historialBtn;
+   private ButtonWidget ssComandoBtn;
+   private ButtonWidget logsBtn;
+   private ButtonWidget motivoBtn;
+   private ButtonWidget nivelBtn;
+   private ButtonWidget ejecutarBtn;
+   private ButtonWidget ipBtn;
+   private ButtonWidget copiarMuteBtn;
+   private ButtonWidget copiarBanBtn;
+   private ButtonWidget serverBtn;
 
    private boolean servidoresAbierto;
    private boolean motivosAbierto;
@@ -150,7 +150,7 @@ public class ModeracionScreen extends class_437 {
    private int registroContenidoY1;
    private int registroScroll;
    private boolean registroAutoScroll;
-   private final List<class_5481> registroLineasCache;
+   private final List<OrderedText> registroLineasCache;
    private final List<Integer> registroColoresCache;
    private int registroCacheTamano;
    private int registroCacheAncho;
@@ -159,13 +159,13 @@ public class ModeracionScreen extends class_437 {
    // Utilidades de dibujo
    // =====================================================================
 
-   private static void dibujarSprite(class_332 context, String[] filas, int x, int y, int escala, IntUnaryOperator colorDe) {
+   private static void dibujarSprite(DrawContext context, String[] filas, int x, int y, int escala, IntUnaryOperator colorDe) {
       for (int fy = 0; fy < filas.length; ++fy) {
          String fila = filas[fy];
          for (int fx = 0; fx < fila.length(); ++fx) {
             int color = colorDe.applyAsInt(fila.charAt(fx));
             if (color != 0) {
-               context.method_25294(x + fx * escala, y + fy * escala, x + (fx + 1) * escala, y + (fy + 1) * escala, color);
+               context.fill(x + fx * escala, y + fy * escala, x + (fx + 1) * escala, y + (fy + 1) * escala, color);
             }
          }
       }
@@ -181,33 +181,33 @@ public class ModeracionScreen extends class_437 {
       }
    }
 
-   private static void marcoNavidad(class_332 context, int x0, int y0, int x1, int y1) {
+   private static void marcoNavidad(DrawContext context, int x0, int y0, int x1, int y1) {
       for (int x = x0; x < x1; x += 4) {
          int xe = Math.min(x + 4, x1);
          int c = ((x / 4) % 2 == 0) ? ROJO : VERDE;
-         context.method_25294(x, y0, xe, y0 + 2, c);
-         context.method_25294(x, y1 - 2, xe, y1, c);
+         context.fill(x, y0, xe, y0 + 2, c);
+         context.fill(x, y1 - 2, xe, y1, c);
       }
       for (int y = y0; y < y1; y += 4) {
          int ye = Math.min(y + 4, y1);
          int c = ((y / 4) % 2 == 0) ? VERDE : ROJO;
-         context.method_25294(x0, y, x0 + 2, ye, c);
-         context.method_25294(x1 - 2, y, x1, ye, c);
+         context.fill(x0, y, x0 + 2, ye, c);
+         context.fill(x1 - 2, y, x1, ye, c);
       }
    }
 
-   private void dibujarAmbienteNavidad(class_332 context) {
+   private void dibujarAmbienteNavidad(DrawContext context) {
       long t = System.currentTimeMillis();
-      context.method_25296(0, 0, this.field_22789, this.field_22790, 0xFF0B2A1A, 0xFF3A0D12);
+      context.fillGradient(0, 0, this.width, this.height, 0xFF0B2A1A, 0xFF3A0D12);
 
       for (int i = 0; i + 1 < this.estrellas.length; i += 2) {
          double brillo = 0.5 + 0.5 * Math.sin((double) t / 500.0 + i);
          int alfa = 40 + (int) (brillo * 140.0);
-         context.method_25294(this.estrellas[i], this.estrellas[i + 1], this.estrellas[i] + 1, this.estrellas[i + 1] + 1, (alfa << 24) | 0xFFFFFF);
+         context.fill(this.estrellas[i], this.estrellas[i + 1], this.estrellas[i] + 1, this.estrellas[i + 1] + 1, (alfa << 24) | 0xFFFFFF);
       }
 
-      int ancho = Math.max(1, this.field_22789);
-      int alto = Math.max(1, this.field_22790);
+      int ancho = Math.max(1, this.width);
+      int alto = Math.max(1, this.height);
       for (int i = 0; i < 60; ++i) {
          double vel = 0.010 + (i % 4) * 0.004;
          int y = (int) (((double) t * vel + i * 37) % alto);
@@ -216,13 +216,13 @@ public class ModeracionScreen extends class_437 {
             x += ancho;
          }
          int tam = i % 3 == 0 ? 2 : 1;
-         context.method_25294(x, y, x + tam, y + tam, 0xDDFFFFFF);
+         context.fill(x, y, x + tam, y + tam, 0xDDFFFFFF);
       }
 
       int limite = this.mostrarRegistro ? this.registroX + this.registroAncho + 8 : this.panelX + this.panelAncho + 12;
-      int arbolX = this.field_22789 - 11 * 3 - 12;
+      int arbolX = this.width - 11 * 3 - 12;
       if (arbolX >= limite + 4) {
-         dibujarSprite(context, SPRITE_ARBOL, arbolX, this.field_22790 - 10 * 3 - 12, 3, ModeracionScreen::colorArbol);
+         dibujarSprite(context, SPRITE_ARBOL, arbolX, this.height - 10 * 3 - 12, 3, ModeracionScreen::colorArbol);
       }
    }
 
@@ -231,10 +231,10 @@ public class ModeracionScreen extends class_437 {
    // =====================================================================
 
    public ModeracionScreen() {
-      super(class_2561.method_30163("Panel de Helper"));
+      super(Text.of("Panel de Helper"));
       this.pestanaActual = Pestana.MUTES;
       this.nivelActual = 1;
-      this.mensaje = class_2561.method_43473();
+      this.mensaje = Text.empty();
       this.servidoresAbierto = false;
       this.motivosAbierto = false;
       this.motivosScroll = 0;
@@ -248,7 +248,8 @@ public class ModeracionScreen extends class_437 {
       RegistroModeracion.asegurarRegistro();
    }
 
-   protected void method_25426() {
+   @Override
+   protected void init() {
       this.panelAncho = 398;
       this.servidoresAbierto = false;
       this.motivosAbierto = false;
@@ -256,20 +257,20 @@ public class ModeracionScreen extends class_437 {
       Random azar = new Random(31L);
       this.estrellas = new int[120];
       for (int i = 0; i < this.estrellas.length; i += 2) {
-         this.estrellas[i] = azar.nextInt(Math.max(1, this.field_22789));
-         this.estrellas[i + 1] = azar.nextInt(Math.max(1, this.field_22790));
+         this.estrellas[i] = azar.nextInt(Math.max(1, this.width));
+         this.estrellas[i + 1] = azar.nextInt(Math.max(1, this.height));
       }
 
       this.panelX = 20;
       this.panelTopY = 20;
-      this.panelBottomY = this.field_22790 - 20;
+      this.panelBottomY = this.height - 20;
 
       this.registroAncho = REGISTRO_ANCHO;
       int bordeDerechoPanel = this.panelX + this.panelAncho + 12;
       this.registroX = bordeDerechoPanel + 8;
       this.registroCajaTopY = this.panelTopY;
       this.registroCajaBottomY = this.panelBottomY;
-      this.mostrarRegistro = this.registroX + this.registroAncho + 20 <= this.field_22789
+      this.mostrarRegistro = this.registroX + this.registroAncho + 20 <= this.width
          && this.registroCajaBottomY - this.registroCajaTopY >= 80;
 
       // ----- Pestañas -----
@@ -279,18 +280,18 @@ public class ModeracionScreen extends class_437 {
       int paso = cuarto + 4;
       int ultimoAncho = this.panelAncho - paso * 3;
 
-      this.tabMutesBtn = BotonNaranja.nuevo(class_2561.method_30163("Mutes"), (b) -> this.cambiarPestana(Pestana.MUTES))
+      this.tabMutesBtn = BotonNaranja.nuevo(Text.of("Mutes"), (b) -> this.cambiarPestana(Pestana.MUTES))
          .dimensions(this.panelX, this.tabsY, cuarto, ALTO).build();
-      this.tabBaneosBtn = BotonNaranja.nuevo(class_2561.method_30163("Baneos"), (b) -> this.cambiarPestana(Pestana.BANEOS))
+      this.tabBaneosBtn = BotonNaranja.nuevo(Text.of("Baneos"), (b) -> this.cambiarPestana(Pestana.BANEOS))
          .dimensions(this.panelX + paso, this.tabsY, cuarto, ALTO).build();
-      this.tabTModBtn = BotonNaranja.nuevo(class_2561.method_30163("T-Mod"), (b) -> this.cambiarPestana(Pestana.TMOD))
+      this.tabTModBtn = BotonNaranja.nuevo(Text.of("T-Mod"), (b) -> this.cambiarPestana(Pestana.TMOD))
          .dimensions(this.panelX + paso * 2, this.tabsY, cuarto, ALTO).build();
-      this.tabModBtn = BotonNaranja.nuevo(class_2561.method_30163("Mod"), (b) -> this.cambiarPestana(Pestana.MOD))
+      this.tabModBtn = BotonNaranja.nuevo(Text.of("Mod"), (b) -> this.cambiarPestana(Pestana.MOD))
          .dimensions(this.panelX + paso * 3, this.tabsY, ultimoAncho, ALTO).build();
-      this.method_37063(this.tabMutesBtn);
-      this.method_37063(this.tabBaneosBtn);
-      this.method_37063(this.tabTModBtn);
-      this.method_37063(this.tabModBtn);
+      this.addDrawableChild(this.tabMutesBtn);
+      this.addDrawableChild(this.tabBaneosBtn);
+      this.addDrawableChild(this.tabTModBtn);
+      this.addDrawableChild(this.tabModBtn);
 
       // ----- Fila de usuario, modalidad y herramientas -----
       this.usuarioY = this.tabsY + ALTO + 8;
@@ -299,81 +300,81 @@ public class ModeracionScreen extends class_437 {
       int anchoModalidad = 90;
       int anchoUsuario = this.panelAncho - anchoBotonesUsuario - 4 - anchoModalidad - 4;
 
-      this.campoUsuario = new class_342(this.field_22793, this.panelX, this.usuarioY, anchoUsuario, ALTO, class_2561.method_30163("Usuario"));
-      this.campoUsuario.method_1880(32);
-      this.campoUsuario.method_1887("Nombre del usuario");
-      this.campoUsuario.method_1852(this.ultimoUsuario);
-      this.campoUsuario.method_1863((texto) -> {
+      this.campoUsuario = new TextFieldWidget(this.textRenderer, this.panelX, this.usuarioY, anchoUsuario, ALTO, Text.of("Usuario"));
+      this.campoUsuario.setMaxLength(32);
+      this.campoUsuario.setSuggestion("Nombre del usuario");
+      this.campoUsuario.setText(this.ultimoUsuario);
+      this.campoUsuario.setChangedListener((texto) -> {
          this.ultimoUsuario = texto;
          this.guardarEstado();
       });
-      this.method_37063(this.campoUsuario);
+      this.addDrawableChild(this.campoUsuario);
 
-      this.campoModalidad = new class_342(this.field_22793, this.panelX + anchoUsuario + 4, this.usuarioY, anchoModalidad, ALTO, class_2561.method_30163("Modalidad"));
-      this.campoModalidad.method_1880(32);
-      this.campoModalidad.method_1887("Modalidad");
-      this.campoModalidad.method_1852(this.ultimaModalidad);
-      this.campoModalidad.method_1863((texto) -> {
+      this.campoModalidad = new TextFieldWidget(this.textRenderer, this.panelX + anchoUsuario + 4, this.usuarioY, anchoModalidad, ALTO, Text.of("Modalidad"));
+      this.campoModalidad.setMaxLength(32);
+      this.campoModalidad.setSuggestion("Modalidad");
+      this.campoModalidad.setText(this.ultimaModalidad);
+      this.campoModalidad.setChangedListener((texto) -> {
          this.ultimaModalidad = texto;
          this.guardarEstado();
       });
-      this.method_37063(this.campoModalidad);
+      this.addDrawableChild(this.campoModalidad);
 
       this.sugerenciasY = this.usuarioY + ALTO + 1;
-      this.sugerenciasAncho = this.campoUsuario.method_25368();
+      this.sugerenciasAncho = this.campoUsuario.getWidth();
 
       int xBotonesUsuario = this.panelX + this.panelAncho - anchoBotonesUsuario;
-      this.historialBtn = BotonNaranja.nuevo(class_2561.method_30163("Historial"), (b) -> this.ejecutarHistorial())
+      this.historialBtn = BotonNaranja.nuevo(Text.of("Historial"), (b) -> this.ejecutarHistorial())
          .dimensions(xBotonesUsuario, this.usuarioY, anchoBotonUsuario, ALTO).build();
-      this.ssComandoBtn = BotonNaranja.nuevo(class_2561.method_30163("SS"), (b) -> this.ejecutarSS())
+      this.ssComandoBtn = BotonNaranja.nuevo(Text.of("SS"), (b) -> this.ejecutarSS())
          .dimensions(xBotonesUsuario + anchoBotonUsuario + 4, this.usuarioY, anchoBotonUsuario, ALTO).build();
-      this.logsBtn = BotonNaranja.nuevo(class_2561.method_30163("Logs"), (b) -> this.ejecutarLogs())
+      this.logsBtn = BotonNaranja.nuevo(Text.of("Logs"), (b) -> this.ejecutarLogs())
          .dimensions(xBotonesUsuario + (anchoBotonUsuario + 4) * 2, this.usuarioY, anchoBotonUsuario, ALTO).build();
-      this.method_37063(this.historialBtn);
-      this.method_37063(this.ssComandoBtn);
-      this.method_37063(this.logsBtn);
+      this.addDrawableChild(this.historialBtn);
+      this.addDrawableChild(this.ssComandoBtn);
+      this.addDrawableChild(this.logsBtn);
 
       // ----- Selector de motivo, vista previa y ejecución -----
       this.filasY0 = this.usuarioY + ALTO + 8;
-      this.motivoBtn = BotonNaranja.nuevo(class_2561.method_30163("Elige una razón ▾"), (b) -> {
+      this.motivoBtn = BotonNaranja.nuevo(Text.of("Elige una razón ▾"), (b) -> {
          this.servidoresAbierto = false;
          this.motivosAbierto = !this.motivosAbierto;
          if (this.motivosAbierto) {
             this.centrarScrollEnSeleccion();
          }
       }).dimensions(this.panelX, this.filasY0, this.panelAncho, ALTO).build();
-      this.method_37063(this.motivoBtn);
+      this.addDrawableChild(this.motivoBtn);
 
       this.comandoY = this.filasY0 + ALTO + 6;
       this.ejecutarY = this.comandoY + 16;
 
-      this.nivelBtn = BotonNaranja.nuevo(class_2561.method_30163("Nivel: #" + this.nivelActual), (b) -> this.cambiarNivel())
+      this.nivelBtn = BotonNaranja.nuevo(Text.of("Nivel: #" + this.nivelActual), (b) -> this.cambiarNivel())
          .dimensions(this.panelX, this.ejecutarY, 100, ALTO).build();
-      this.method_37063(this.nivelBtn);
+      this.addDrawableChild(this.nivelBtn);
 
       int anchoIp = 110;
-      this.ejecutarBtn = BotonNaranja.nuevo(class_2561.method_30163("Banear"), (b) -> this.ejecutarSeleccion())
+      this.ejecutarBtn = BotonNaranja.nuevo(Text.of("Banear"), (b) -> this.ejecutarSeleccion())
          .dimensions(this.panelX + 104, this.ejecutarY, this.panelAncho - 104 - anchoIp - 4, ALTO).build();
-      this.method_37063(this.ejecutarBtn);
+      this.addDrawableChild(this.ejecutarBtn);
 
-      this.ipBtn = BotonNaranja.nuevo(class_2561.method_30163(this.textoTipoBan()), (b) -> this.alternarTipo())
+      this.ipBtn = BotonNaranja.nuevo(Text.of(this.textoTipoBan()), (b) -> this.alternarTipo())
          .dimensions(this.panelX + this.panelAncho - anchoIp, this.ejecutarY, anchoIp, ALTO).build();
-      this.method_37063(this.ipBtn);
+      this.addDrawableChild(this.ipBtn);
 
       // ----- Copiar mute y ban -----
       this.accionesY = this.ejecutarY + ALTO + 6;
       int mitadCopiar = (this.panelAncho - 4) / 2;
-      this.copiarMuteBtn = BotonNaranja.nuevo(class_2561.method_30163("Copiar Último Mute"), (b) -> this.copiarUltimoMute())
+      this.copiarMuteBtn = BotonNaranja.nuevo(Text.of("Copiar Último Mute"), (b) -> this.copiarUltimoMute())
          .dimensions(this.panelX, this.accionesY, mitadCopiar, ALTO).build();
-      this.copiarBanBtn = BotonNaranja.nuevo(class_2561.method_30163("Copiar Último Ban"), (b) -> this.copiarUltimoBan())
+      this.copiarBanBtn = BotonNaranja.nuevo(Text.of("Copiar Último Ban"), (b) -> this.copiarUltimoBan())
          .dimensions(this.panelX + mitadCopiar + 4, this.accionesY, mitadCopiar, ALTO).build();
-      this.method_37063(this.copiarMuteBtn);
-      this.method_37063(this.copiarBanBtn);
+      this.addDrawableChild(this.copiarMuteBtn);
+      this.addDrawableChild(this.copiarBanBtn);
 
       this.cerrarY = this.accionesY + ALTO + 4;
-      class_4185 cerrarBtn = BotonNaranja.nuevo(class_2561.method_30163("Cerrar"), (b) -> this.method_25419())
+      ButtonWidget cerrarBtn = BotonNaranja.nuevo(Text.of("Cerrar"), (b) -> this.close())
          .dimensions(this.panelX, this.cerrarY, this.panelAncho, ALTO).build();
-      this.method_37063(cerrarBtn);
+      this.addDrawableChild(cerrarBtn);
 
       // ----- Utilidades -----
       this.utilidadesLabelY = this.cerrarY + ALTO + 6;
@@ -381,49 +382,49 @@ public class ModeracionScreen extends class_437 {
       int anchoUtil = (this.panelAncho - 20) / 6;
       int xUtil = this.panelX;
 
-      class_4185 vanishBtn = BotonNaranja.nuevo(class_2561.method_30163("Vanish"), (b) -> this.enviar("vanish"))
+      ButtonWidget vanishBtn = BotonNaranja.nuevo(Text.of("Vanish"), (b) -> this.enviar("vanish"))
          .dimensions(xUtil, this.utilidadesY, anchoUtil, ALTO).build();
-      this.method_37063(vanishBtn);
+      this.addDrawableChild(vanishBtn);
       xUtil += anchoUtil + 4;
 
-      class_4185 flyBtn = BotonNaranja.nuevo(class_2561.method_30163("Fly"), (b) -> this.enviar("fly"))
+      ButtonWidget flyBtn = BotonNaranja.nuevo(Text.of("Fly"), (b) -> this.enviar("fly"))
          .dimensions(xUtil, this.utilidadesY, anchoUtil, ALTO).build();
-      this.method_37063(flyBtn);
+      this.addDrawableChild(flyBtn);
       xUtil += anchoUtil + 4;
 
-      class_4185 velSueloBtn = BotonNaranja.nuevo(class_2561.method_30163("Vel. Suelo"), (b) -> this.enviar("flyspeed walk 10"))
+      ButtonWidget velSueloBtn = BotonNaranja.nuevo(Text.of("Vel. Suelo"), (b) -> this.enviar("flyspeed walk 10"))
          .dimensions(xUtil, this.utilidadesY, anchoUtil, ALTO).build();
-      this.method_37063(velSueloBtn);
+      this.addDrawableChild(velSueloBtn);
       xUtil += anchoUtil + 4;
 
-      class_4185 velVueloBtn = BotonNaranja.nuevo(class_2561.method_30163("Vel. Vuelo"), (b) -> this.enviar("flyspeed fly 4"))
+      ButtonWidget velVueloBtn = BotonNaranja.nuevo(Text.of("Vel. Vuelo"), (b) -> this.enviar("flyspeed fly 4"))
          .dimensions(xUtil, this.utilidadesY, anchoUtil, ALTO).build();
-      this.method_37063(velVueloBtn);
+      this.addDrawableChild(velVueloBtn);
       xUtil += anchoUtil + 4;
 
-      class_4185 alertsBtn = BotonNaranja.nuevo(class_2561.method_30163("Alertas"), (b) -> this.enviar("alerts"))
+      ButtonWidget alertsBtn = BotonNaranja.nuevo(Text.of("Alertas"), (b) -> this.enviar("alerts"))
          .dimensions(xUtil, this.utilidadesY, anchoUtil, ALTO).build();
-      this.method_37063(alertsBtn);
+      this.addDrawableChild(alertsBtn);
       xUtil += anchoUtil + 4;
 
-      this.serverBtn = BotonNaranja.nuevo(class_2561.method_30163("Server ▾"), (b) -> {
+      this.serverBtn = BotonNaranja.nuevo(Text.of("Server ▾"), (b) -> {
          this.motivosAbierto = false;
          this.servidoresAbierto = !this.servidoresAbierto;
       }).dimensions(xUtil, this.utilidadesY, this.panelX + this.panelAncho - xUtil, ALTO).build();
-      this.method_37063(this.serverBtn);
+      this.addDrawableChild(this.serverBtn);
 
       this.mensajeY = this.utilidadesY + ALTO + 14;
 
       // ----- Registro lateral -----
       if (this.mostrarRegistro) {
          int anchoLimpiar = 50;
-         class_4185 limpiarBtn = BotonNaranja.nuevo(class_2561.method_30163("Limpiar"), (b) -> {
+         ButtonWidget limpiarBtn = BotonNaranja.nuevo(Text.of("Limpiar"), (b) -> {
             RegistroModeracion.limpiar();
             this.registroCacheTamano = -1;
             this.registroScroll = 0;
             this.registroAutoScroll = true;
          }).dimensions(this.registroX + this.registroAncho - anchoLimpiar - 4, this.registroCajaTopY + 2, anchoLimpiar, 12).build();
-         this.method_37063(limpiarBtn);
+         this.addDrawableChild(limpiarBtn);
          this.registroContenidoY0 = this.registroCajaTopY + 16;
          this.registroContenidoY1 = this.registroCajaBottomY - 6;
          this.registroCacheTamano = -1;
@@ -442,7 +443,7 @@ public class ModeracionScreen extends class_437 {
          this.motivosAbierto = false;
          this.motivosScroll = 0;
          this.pestanaActual = pestana;
-         this.logsBtn.field_22764 = true;
+         this.logsBtn.visible = true;
          this.actualizarEtiquetasSancion();
          this.guardarEstado();
          this.construirFilas();
@@ -480,11 +481,11 @@ public class ModeracionScreen extends class_437 {
    }
 
    private void actualizarEtiquetasSancion() {
-      this.ejecutarBtn.method_25355(class_2561.method_30163(this.esMuteActual() ? "Mutear" : "Banear"));
-      this.nivelBtn.field_22764 = true;
-      this.ejecutarBtn.field_22764 = true;
-      this.ipBtn.method_25355(class_2561.method_30163(this.textoTipoBan()));
-      this.ipBtn.field_22764 = this.pestanaActual != Pestana.MUTES;
+      this.ejecutarBtn.setMessage(Text.of(this.esMuteActual() ? "Mutear" : "Banear"));
+      this.nivelBtn.visible = true;
+      this.ejecutarBtn.visible = true;
+      this.ipBtn.setMessage(Text.of(this.textoTipoBan()));
+      this.ipBtn.visible = this.pestanaActual != Pestana.MUTES;
    }
 
    private Config.Motivo[] motivosActuales() {
@@ -521,13 +522,13 @@ public class ModeracionScreen extends class_437 {
       String etiqueta = sel == null
          ? "Elige una razón ▾"
          : sel.nombre() + "  (" + sel.tiempo(this.nivelActual) + ") ▾";
-      this.motivoBtn.method_25355(class_2561.method_30163(etiqueta));
-      this.motivoBtn.setSeleccionado(sel != null);
+      this.motivoBtn.setMessage(Text.of(etiqueta));
+      ((BotonNaranja) this.motivoBtn).setSeleccionado(sel != null);
    }
 
    private void cambiarNivel() {
       this.nivelActual = this.nivelActual % 3 + 1;
-      this.nivelBtn.method_25355(class_2561.method_30163("Nivel: #" + this.nivelActual));
+      this.nivelBtn.setMessage(Text.of("Nivel: #" + this.nivelActual));
       this.construirFilas();
    }
 
@@ -536,7 +537,7 @@ public class ModeracionScreen extends class_437 {
       if (motivo == null) {
          return "Elige una razón para ver el comando";
       }
-      String usuario = this.campoUsuario.method_1882().trim();
+      String usuario = this.campoUsuario.getText().trim();
       if (usuario.isEmpty()) {
          usuario = "<usuario>";
       }
@@ -555,7 +556,7 @@ public class ModeracionScreen extends class_437 {
          this.avisar("Elige primero una razón.");
       } else if (this.usuarioActual() != null) {
          this.ejecutarAccion(motivo, this.nivelActual);
-         this.mensaje = class_2561.method_43473();
+         this.mensaje = Text.empty();
       }
    }
 
@@ -604,7 +605,7 @@ public class ModeracionScreen extends class_437 {
          this.avisar("Todavía no hay ningún mute para copiar.");
          return;
       }
-      this.copiarTexto(Config.textoCopiable(this.ultimoNickMute, this.ultimoRazonMute, this.campoModalidad.method_1882().trim()));
+      this.copiarTexto(Config.textoCopiable(this.ultimoNickMute, this.ultimoRazonMute, this.campoModalidad.getText().trim()));
    }
 
    private void copiarUltimoBan() {
@@ -612,16 +613,16 @@ public class ModeracionScreen extends class_437 {
          this.avisar("Todavía no hay ningún ban para copiar.");
          return;
       }
-      this.copiarTexto(Config.textoCopiable(this.ultimoNickBan, this.ultimoRazonBan, this.campoModalidad.method_1882().trim()));
+      this.copiarTexto(Config.textoCopiable(this.ultimoNickBan, this.ultimoRazonBan, this.campoModalidad.getText().trim()));
    }
 
    private void copiarTexto(String texto) {
-      class_310.method_1551().field_1774.method_1455(texto);
+      MinecraftClient.getInstance().keyboard.setClipboard(texto);
       this.avisar("Copiado al portapapeles.");
    }
 
    private String usuarioActual() {
-      String usuario = this.campoUsuario.method_1882().trim();
+      String usuario = this.campoUsuario.getText().trim();
       if (usuario.isEmpty()) {
          this.avisar("Escribe primero el usuario.");
          return null;
@@ -636,14 +637,14 @@ public class ModeracionScreen extends class_437 {
          comando = comando.substring(1);
       }
       this.registrarHistorial("Comando", "/" + comando);
-      class_310 client = class_310.method_1551();
-      if (client.field_1724 != null && client.field_1724.field_3944 != null) {
-         client.field_1724.field_3944.method_45730(comando);
+      MinecraftClient client = MinecraftClient.getInstance();
+      if (client.player != null && client.player.networkHandler != null) {
+         client.player.networkHandler.sendChatCommand(comando);
       }
    }
 
    private void avisar(String texto) {
-      this.mensaje = class_2561.method_30163(texto);
+      this.mensaje = Text.of(texto);
    }
 
    // =====================================================================
@@ -655,17 +656,17 @@ public class ModeracionScreen extends class_437 {
       if (this.campoUsuario == null) {
          return resultado;
       }
-      String texto = this.campoUsuario.method_1882();
+      String texto = this.campoUsuario.getText();
       if (texto.isEmpty()) {
          return resultado;
       }
-      class_310 client = class_310.method_1551();
-      if (client.method_1562() == null) {
+      MinecraftClient client = MinecraftClient.getInstance();
+      if (client.getNetworkHandler() == null) {
          return resultado;
       }
       String minuscula = texto.toLowerCase(Locale.ROOT);
-      for (class_640 entrada : client.method_1562().method_2880()) {
-         String nombre = entrada.method_2966().getName();
+      for (PlayerListEntry entrada : client.getNetworkHandler().getPlayerList()) {
+         String nombre = entrada.getProfile().getName();
          if (nombre.toLowerCase(Locale.ROOT).startsWith(minuscula) && !nombre.equalsIgnoreCase(texto)) {
             resultado.add(nombre);
          }
@@ -682,8 +683,8 @@ public class ModeracionScreen extends class_437 {
       return !coincidencias.isEmpty() ? coincidencias.get(0).substring(texto.length()) : "";
    }
 
-   private void renderizarSugerencias(class_332 context, int mouseX, int mouseY) {
-      if (this.campoUsuario != null && this.campoUsuario.field_22764 && this.campoUsuario.method_25370()) {
+   private void renderizarSugerencias(DrawContext context, int mouseX, int mouseY) {
+      if (this.campoUsuario != null && this.campoUsuario.visible && this.campoUsuario.isFocused()) {
          List<String> sugerencias = this.coincidenciasNombres();
          int n = Math.min(sugerencias.size(), 6);
          if (n == 0) {
@@ -693,15 +694,15 @@ public class ModeracionScreen extends class_437 {
          int x1 = this.panelX + this.sugerenciasAncho;
          int y0 = this.sugerenciasY;
          int y1 = this.sugerenciasY + n * 12;
-         context.method_25294(x0 - 1, y0 - 1, x1 + 1, y1 + 1, ROJO);
-         context.method_25294(x0, y0, x1, y1, COLOR_DESPLEGABLE_FONDO);
+         context.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, ROJO);
+         context.fill(x0, y0, x1, y1, COLOR_DESPLEGABLE_FONDO);
          for (int i = 0; i < n; ++i) {
             int y = y0 + i * 12;
             boolean encima = mouseX >= x0 && mouseX < x1 && mouseY >= y && mouseY < y + 12;
             if (encima) {
-               context.method_25294(x0, y, x1, y + 12, 0x66FFFFFF);
+               context.fill(x0, y, x1, y + 12, 0x66FFFFFF);
             }
-            context.method_27535(this.field_22793, class_2561.method_30163(sugerencias.get(i)), x0 + 4, y + 2, i == 0 ? COLOR_SELECCION : BLANCO);
+            context.drawTextWithShadow(this.textRenderer, Text.of(sugerencias.get(i)), x0 + 4, y + 2, i == 0 ? COLOR_SELECCION : BLANCO);
          }
       }
    }
@@ -720,7 +721,7 @@ public class ModeracionScreen extends class_437 {
    }
 
    private int servidoresAncho() {
-      return Math.max(this.serverBtn.method_25368(), 110);
+      return Math.max(this.serverBtn.getWidth(), 110);
    }
 
    private int servidoresY0(int cantidad) {
@@ -729,7 +730,7 @@ public class ModeracionScreen extends class_437 {
       return arriba >= 4 ? arriba : this.utilidadesY + ALTO + 2;
    }
 
-   private void renderizarDesplegableServidores(class_332 context, int mouseX, int mouseY) {
+   private void renderizarDesplegableServidores(DrawContext context, int mouseX, int mouseY) {
       if (!this.servidoresAbierto) {
          return;
       }
@@ -738,15 +739,15 @@ public class ModeracionScreen extends class_437 {
       int x0 = x1 - this.servidoresAncho();
       int y0 = this.servidoresY0(opciones.size());
       int y1 = y0 + opciones.size() * 14;
-      context.method_25294(x0 - 1, y0 - 1, x1 + 1, y1 + 1, ROJO);
-      context.method_25294(x0, y0, x1, y1, COLOR_DESPLEGABLE_FONDO);
+      context.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, ROJO);
+      context.fill(x0, y0, x1, y1, COLOR_DESPLEGABLE_FONDO);
       for (int i = 0; i < opciones.size(); ++i) {
          int y = y0 + i * 14;
          boolean encima = mouseX >= x0 && mouseX < x1 && mouseY >= y && mouseY < y + 14;
          if (encima) {
-            context.method_25294(x0, y, x1, y + 14, 0x66FFFFFF);
+            context.fill(x0, y, x1, y + 14, 0x66FFFFFF);
          }
-         context.method_27535(this.field_22793, class_2561.method_30163(opciones.get(i)), x0 + 4, y + 3, i == 0 ? COLOR_SELECCION : BLANCO);
+         context.drawTextWithShadow(this.textRenderer, Text.of(opciones.get(i)), x0 + 4, y + 3, i == 0 ? COLOR_SELECCION : BLANCO);
       }
    }
 
@@ -773,7 +774,7 @@ public class ModeracionScreen extends class_437 {
       this.motivosScroll = Math.max(0, Math.min(motivos.length - visibles, idx - visibles / 2));
    }
 
-   private void renderizarDesplegableMotivos(class_332 context, int mouseX, int mouseY) {
+   private void renderizarDesplegableMotivos(DrawContext context, int mouseX, int mouseY) {
       if (!this.motivosAbierto) {
          return;
       }
@@ -785,8 +786,8 @@ public class ModeracionScreen extends class_437 {
       int x1 = this.panelX + this.panelAncho;
       int y0 = this.motivosY0();
       int y1 = y0 + visibles * 16;
-      context.method_25294(x0 - 1, y0 - 1, x1 + 1, y1 + 1, ROJO);
-      context.method_25294(x0, y0, x1, y1, COLOR_DESPLEGABLE_FONDO);
+      context.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, ROJO);
+      context.fill(x0, y0, x1, y1, COLOR_DESPLEGABLE_FONDO);
 
       for (int i = 0; i < visibles; ++i) {
          int idx = this.motivosScroll + i;
@@ -794,11 +795,11 @@ public class ModeracionScreen extends class_437 {
          int y = y0 + i * 16;
          boolean encima = mouseX >= x0 && mouseX < x1 && mouseY >= y && mouseY < y + 16;
          if (encima) {
-            context.method_25294(x0, y, x1, y + 16, 0x66FFFFFF);
+            context.fill(x0, y, x1, y + 16, 0x66FFFFFF);
          }
          String texto = motivo.nombre() + "  (" + motivo.tiempo(this.nivelActual) + ")";
-         texto = this.field_22793.method_27523(texto, this.panelAncho - 14);
-         context.method_27535(this.field_22793, class_2561.method_30163(texto), x0 + 4, y + 4, motivo == sel ? COLOR_SELECCION : BLANCO);
+         texto = this.textRenderer.trimToWidth(texto, this.panelAncho - 14);
+         context.drawTextWithShadow(this.textRenderer, Text.of(texto), x0 + 4, y + 4, motivo == sel ? COLOR_SELECCION : BLANCO);
       }
 
       if (motivos.length > visibles) {
@@ -806,7 +807,7 @@ public class ModeracionScreen extends class_437 {
          int altoBarra = Math.max(10, altoTotal * visibles / motivos.length);
          int recorrido = altoTotal - altoBarra;
          int yBarra = y0 + recorrido * this.motivosScroll / (motivos.length - visibles);
-         context.method_25294(x1 - 4, yBarra, x1 - 1, yBarra + altoBarra, ROJO);
+         context.fill(x1 - 4, yBarra, x1 - 1, yBarra + altoBarra, ROJO);
       }
    }
 
@@ -814,7 +815,8 @@ public class ModeracionScreen extends class_437 {
    // Entrada: teclado, ratón, scroll
    // =====================================================================
 
-   public boolean method_25404(int keyCode, int scanCode, int modifiers) {
+   @Override
+   public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
       if (keyCode == 256 && this.motivosAbierto) {
          this.motivosAbierto = false;
          return true;
@@ -823,17 +825,18 @@ public class ModeracionScreen extends class_437 {
          this.servidoresAbierto = false;
          return true;
       }
-      if (keyCode == 258 && this.campoUsuario != null && this.campoUsuario.field_22764 && this.campoUsuario.method_25370()) {
+      if (keyCode == 258 && this.campoUsuario != null && this.campoUsuario.visible && this.campoUsuario.isFocused()) {
          List<String> coincidencias = this.coincidenciasNombres();
          if (!coincidencias.isEmpty()) {
-            this.campoUsuario.method_1852(coincidencias.get(0));
+            this.campoUsuario.setText(coincidencias.get(0));
             return true;
          }
       }
-      return super.method_25404(keyCode, scanCode, modifiers);
+      return super.keyPressed(keyCode, scanCode, modifiers);
    }
 
-   public boolean method_25402(double mouseX, double mouseY, int button) {
+   @Override
+   public boolean mouseClicked(double mouseX, double mouseY, int button) {
       if (this.motivosAbierto) {
          Config.Motivo[] motivos = this.motivosActuales();
          int visibles = this.motivosVisibles(motivos.length);
@@ -873,27 +876,28 @@ public class ModeracionScreen extends class_437 {
                return true;
             }
          }
-         if (!this.serverBtn.method_25405(mouseX, mouseY)) {
+         if (!this.serverBtn.isMouseOver(mouseX, mouseY)) {
             this.servidoresAbierto = false;
          }
       }
 
-      if (button == 0 && this.campoUsuario != null && this.campoUsuario.field_22764 && this.campoUsuario.method_25370()) {
+      if (button == 0 && this.campoUsuario != null && this.campoUsuario.visible && this.campoUsuario.isFocused()) {
          List<String> sugerencias = this.coincidenciasNombres();
          int n = Math.min(sugerencias.size(), 6);
          for (int i = 0; i < n; ++i) {
             int y = this.sugerenciasY + i * 12;
             if (mouseX >= this.panelX && mouseX < this.panelX + this.sugerenciasAncho && mouseY >= y && mouseY < y + 12) {
-               this.campoUsuario.method_1852(sugerencias.get(i));
+               this.campoUsuario.setText(sugerencias.get(i));
                return true;
             }
          }
       }
 
-      return super.method_25402(mouseX, mouseY, button);
+      return super.mouseClicked(mouseX, mouseY, button);
    }
 
-   public boolean method_25401(double mouseX, double mouseY, double amount) {
+   @Override
+   public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
       if (this.motivosAbierto) {
          int total = this.motivosActuales().length;
          int visibles = this.motivosVisibles(total);
@@ -907,10 +911,11 @@ public class ModeracionScreen extends class_437 {
          this.registroAutoScroll = this.registroScroll >= scrollMax;
          return true;
       }
-      return super.method_25401(mouseX, mouseY, amount);
+      return super.mouseScrolled(mouseX, mouseY, amount);
    }
 
-   public boolean method_25421() {
+   @Override
+   public boolean shouldPause() {
       return false;
    }
 
@@ -996,19 +1001,19 @@ public class ModeracionScreen extends class_437 {
          boolean esHist = comando.startsWith("/hist ") || comando.equals("/hist");
          boolean esSancion = comando.toLowerCase(Locale.ROOT).contains("fue baneado por");
 
-         class_5250 texto = class_2561.method_43470(textoCompleto);
+         MutableText texto = Text.literal(textoCompleto);
          if (esSancion) {
-            texto.method_10862(class_2583.field_24360.method_10982(true).method_10977(class_124.field_1060));
+            texto.setStyle(Style.EMPTY.withBold(true).withColor(Formatting.GOLD));
             color = COLOR_SANCION;
          } else if (esLogs) {
-            texto.method_10862(class_2583.field_24360.method_10982(true).method_10977(class_124.field_1061));
-            color = class_124.field_1061.method_532();
+            texto.setStyle(Style.EMPTY.withBold(true).withColor(Formatting.RED));
+            color = Formatting.RED.getColorValue();
          } else if (esHist) {
-            texto.method_10862(class_2583.field_24360.method_10982(true).method_10977(class_124.field_1060));
-            color = class_124.field_1060.method_532();
+            texto.setStyle(Style.EMPTY.withBold(true).withColor(Formatting.GOLD));
+            color = Formatting.GOLD.getColorValue();
          }
 
-         for (class_5481 linea : this.field_22793.method_1728(texto, anchoContenido)) {
+         for (OrderedText linea : this.textRenderer.wrapLines(texto, anchoContenido)) {
             this.registroLineasCache.add(linea);
             this.registroColoresCache.add(color);
          }
@@ -1027,31 +1032,31 @@ public class ModeracionScreen extends class_437 {
       return Math.max(0, alturaTotal - alturaVisible);
    }
 
-   private void renderizarRegistro(class_332 context) {
+   private void renderizarRegistro(DrawContext context) {
       int tituloRegistroY = this.registroCajaTopY + 4;
-      context.method_27535(this.field_22793, class_2561.method_30163("✦ Registro"), this.registroX, tituloRegistroY, DORADO);
+      context.drawTextWithShadow(this.textRenderer, Text.of("✦ Registro"), this.registroX, tituloRegistroY, DORADO);
       this.actualizarCacheRegistro();
 
       if (this.registroLineasCache.isEmpty()) {
-         context.method_27535(this.field_22793, class_2561.method_30163("Sin actividad todavía."), this.registroX, this.registroContenidoY0 + 2, GRIS_SUAVE);
+         context.drawTextWithShadow(this.textRenderer, Text.of("Sin actividad todavía."), this.registroX, this.registroContenidoY0 + 2, GRIS_SUAVE);
          return;
       }
 
-      context.method_44379(this.registroX - 8, this.registroContenidoY0, this.registroX + this.registroAncho + 8, this.registroContenidoY1);
+      context.enableScissor(this.registroX - 8, this.registroContenidoY0, this.registroX + this.registroAncho + 8, this.registroContenidoY1);
       int alturaTotal = this.registroLineasCache.size() * 10;
       int alturaVisible = this.registroContenidoY1 - this.registroContenidoY0;
       int y = this.registroContenidoY0 - this.registroScroll + Math.max(0, alturaVisible - alturaTotal);
 
       for (int i = 0; i < this.registroLineasCache.size(); ++i) {
          if (y >= this.registroContenidoY0 - 10 && y <= this.registroContenidoY1) {
-            context.method_35720(this.field_22793, this.registroLineasCache.get(i), this.registroX, y, this.registroColoresCache.get(i));
+            context.drawTextWithShadow(this.textRenderer, this.registroLineasCache.get(i), this.registroX, y, this.registroColoresCache.get(i));
          }
          y += 10;
       }
 
-      context.method_44380();
+      context.disableScissor();
       if (!this.registroAutoScroll) {
-         context.method_27535(this.field_22793, class_2561.method_30163("▼ hay mensajes nuevos, baja con la rueda"), this.registroX, this.registroContenidoY1 - 9, GRIS_SUAVE);
+         context.drawTextWithShadow(this.textRenderer, Text.of("▼ hay mensajes nuevos, baja con la rueda"), this.registroX, this.registroContenidoY1 - 9, GRIS_SUAVE);
       }
    }
 
@@ -1059,31 +1064,32 @@ public class ModeracionScreen extends class_437 {
    // Render principal
    // =====================================================================
 
-   public void method_25394(class_332 context, int mouseX, int mouseY, float delta) {
+   @Override
+   public void render(DrawContext context, int mouseX, int mouseY, float delta) {
       if (!Config.licenciaValida()) {
-         class_310.method_1551().method_1507(null);
+         MinecraftClient.getInstance().setScreen(null);
          return;
       }
 
-      this.method_25420(context);
+      this.renderBackground(context);
       this.dibujarAmbienteNavidad(context);
 
-      if (this.campoUsuario.field_22764) {
-         this.campoUsuario.method_1887(this.sugerenciaInline(this.campoUsuario.method_1882()));
+      if (this.campoUsuario.visible) {
+         this.campoUsuario.setSuggestion(this.sugerenciaInline(this.campoUsuario.getText()));
       }
 
       // Fondo del panel principal
-      context.method_25294(this.panelX - 12, this.panelTopY, this.panelX + this.panelAncho + 12, this.panelBottomY, FONDO_PANEL);
+      context.fill(this.panelX - 12, this.panelTopY, this.panelX + this.panelAncho + 12, this.panelBottomY, FONDO_PANEL);
 
       // Separador antes de utilidades
-      context.method_25294(this.panelX, this.utilidadesLabelY - 2, this.panelX + this.panelAncho, this.utilidadesLabelY - 1, SEPARADOR);
+      context.fill(this.panelX, this.utilidadesLabelY - 2, this.panelX + this.panelAncho, this.utilidadesLabelY - 1, SEPARADOR);
 
       // Fondo del registro
       if (this.mostrarRegistro) {
-         context.method_25294(this.registroX - 8, this.registroCajaTopY, this.registroX + this.registroAncho + 8, this.registroCajaBottomY, FONDO_REGISTRO);
+         context.fill(this.registroX - 8, this.registroCajaTopY, this.registroX + this.registroAncho + 8, this.registroCajaBottomY, FONDO_REGISTRO);
       }
 
-      super.method_25394(context, mouseX, mouseY, delta);
+      super.render(context, mouseX, mouseY, delta);
 
       // Marcos navideños
       marcoNavidad(context, this.panelX - 12, this.panelTopY, this.panelX + this.panelAncho + 12, this.panelBottomY);
@@ -1092,9 +1098,9 @@ public class ModeracionScreen extends class_437 {
       }
 
       // Título
-      class_2561 titulo = class_2561.method_30163("✦ " + this.field_22785.getString() + " ✦");
+      Text titulo = Text.of("✦ " + this.title.getString() + " ✦");
       int centroTitulo = this.panelX + this.panelAncho / 2;
-      context.method_27534(this.field_22793, titulo, centroTitulo, this.tituloY - 10, DORADO);
+      context.drawCenteredTextWithShadow(this.textRenderer, titulo, centroTitulo, this.tituloY - 10, DORADO);
 
       // Barra bajo la pestaña activa
       int cuarto = (this.panelAncho - 12) / 4;
@@ -1103,20 +1109,20 @@ public class ModeracionScreen extends class_437 {
       int barraX = this.panelX + paso * indice;
       int barraAncho = indice == 3 ? this.panelAncho - paso * 3 : cuarto;
       int barraY = this.tabsY + ALTO + 1;
-      context.method_25294(barraX, barraY, barraX + barraAncho, barraY + 2, ROJO);
+      context.fill(barraX, barraY, barraX + barraAncho, barraY + 2, ROJO);
 
       // Vista previa del comando
       Config.Motivo motivoSel = this.motivoSeleccionado();
-      String vista = this.field_22793.method_27523(this.textoVistaPrevia(), this.panelAncho);
-      context.method_27534(this.field_22793, class_2561.method_30163(vista), this.panelX + this.panelAncho / 2, this.comandoY + 2,
+      String vista = this.textRenderer.trimToWidth(this.textoVistaPrevia(), this.panelAncho);
+      context.drawCenteredTextWithShadow(this.textRenderer, Text.of(vista), this.panelX + this.panelAncho / 2, this.comandoY + 2,
          motivoSel == null ? GRIS_SUAVE : COLOR_SELECCION);
 
       // Utilidades
-      context.method_27534(this.field_22793, class_2561.method_30163("✦ Utilidades ✦"), this.panelX + this.panelAncho / 2, this.utilidadesLabelY - 9, GRIS_SUAVE);
+      context.drawCenteredTextWithShadow(this.textRenderer, Text.of("✦ Utilidades ✦"), this.panelX + this.panelAncho / 2, this.utilidadesLabelY - 9, GRIS_SUAVE);
 
       // Mensaje de estado
       if (!this.mensaje.getString().isEmpty()) {
-         context.method_27534(this.field_22793, this.mensaje, this.panelX + this.panelAncho / 2, this.mensajeY, COLOR_AVISO);
+         context.drawCenteredTextWithShadow(this.textRenderer, this.mensaje, this.panelX + this.panelAncho / 2, this.mensajeY, COLOR_AVISO);
       }
 
       if (this.mostrarRegistro) {
@@ -1132,72 +1138,73 @@ public class ModeracionScreen extends class_437 {
    // Tipos internos
    // =====================================================================
 
-   private static final class BotonNaranja extends class_4185 {
+   private static final class BotonNaranja extends ButtonWidget {
       private boolean seleccionado = false;
 
-      private BotonNaranja(int x, int y, int ancho, int alto, class_2561 texto, class_4185.class_4241 accion) {
-         super(x, y, ancho, alto, texto, accion, field_40754);
+      private BotonNaranja(int x, int y, int ancho, int alto, Text texto, ButtonWidget.PressAction accion) {
+         super(x, y, ancho, alto, texto, accion, DEFAULT_NARRATION_SUPPLIER);
       }
 
       void setSeleccionado(boolean valor) {
          this.seleccionado = valor;
       }
 
-      static Constructor nuevo(class_2561 texto, class_4185.class_4241 accion) {
+      static Constructor nuevo(Text texto, ButtonWidget.PressAction accion) {
          return new Constructor(texto, accion);
       }
 
-      public void method_48579(class_332 context, int mouseX, int mouseY, float delta) {
-         int x = this.method_46426();
-         int y = this.method_46427();
-         int w = this.method_25368();
-         int h = this.method_25364();
+      @Override
+      public void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
+         int x = this.getX();
+         int y = this.getY();
+         int w = this.getWidth();
+         int h = this.getHeight();
 
          int fondo;
-         if (!this.field_22763) {
+         if (!this.active) {
             fondo = GRIS_INACTIVO;
          } else if (this.seleccionado) {
-            fondo = this.method_49606() ? VERDE_HOVER : VERDE;
+            fondo = this.isHovered() ? VERDE_HOVER : VERDE;
          } else {
-            fondo = this.method_49606() ? ROJO_HOVER : ROJO;
+            fondo = this.isHovered() ? ROJO_HOVER : ROJO;
          }
          int borde = this.seleccionado ? DORADO : ROJO_BORDE;
 
-         context.method_25294(x, y, x + w, y + h, borde);
-         context.method_25294(x + 1, y + 1, x + w - 1, y + h - 1, fondo);
-         context.method_25294(x + 1, y + 1, x + w - 1, y + 2, 0x66FFFFFF);
+         context.fill(x, y, x + w, y + h, borde);
+         context.fill(x + 1, y + 1, x + w - 1, y + h - 1, fondo);
+         context.fill(x + 1, y + 1, x + w - 1, y + 2, 0x66FFFFFF);
 
-         class_327 tr = class_310.method_1551().field_1772;
-         class_5481 texto = this.method_25369().method_30937();
-         int anchoTexto = tr.method_30880(texto);
+         TextRenderer tr = MinecraftClient.getInstance().textRenderer;
+         OrderedText texto = this.getMessage().asOrderedText();
+         int anchoTexto = tr.getWidth(texto);
          float escala = anchoTexto > w - 6 ? (float) (w - 6) / (float) anchoTexto : 1.0F;
          float anchoFinal = (float) anchoTexto * escala;
          float tx = (float) x + ((float) w - anchoFinal) / 2.0F;
          float ty = (float) y + ((float) h - 8.0F * escala) / 2.0F;
 
-         context.method_51448().method_22903();
-         context.method_51448().method_46416(tx, ty, 0.0F);
-         context.method_51448().method_22905(escala, escala, 1.0F);
+         context.getMatrices().push();
+         context.getMatrices().translate(tx, ty, 0.0F);
+         context.getMatrices().scale(escala, escala, 1.0F);
          for (int dx = -1; dx <= 1; ++dx) {
             for (int dy = -1; dy <= 1; ++dy) {
                if (dx != 0 || dy != 0) {
-                  context.method_51430(tr, texto, dx, dy, -1, false);
+                  context.drawText(tr, texto, dx, dy, -1, false);
                }
             }
          }
-         context.method_51430(tr, texto, 0, 0, -16777216, false);
-         context.method_51448().method_22909();
+         context.drawText(tr, texto, 0, 0, -16777216, false);
+         context.getMatrices().pop();
       }
 
       static final class Constructor {
-         private final class_2561 texto;
-         private final class_4185.class_4241 accion;
+         private final Text texto;
+         private final ButtonWidget.PressAction accion;
          private int x;
          private int y;
          private int ancho = 150;
          private int alto = 20;
 
-         private Constructor(class_2561 texto, class_4185.class_4241 accion) {
+         private Constructor(Text texto, ButtonWidget.PressAction accion) {
             this.texto = texto;
             this.accion = accion;
          }
