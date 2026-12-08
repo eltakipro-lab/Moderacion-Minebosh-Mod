@@ -1,15 +1,15 @@
 package com.minebosh.moderacion;
 
-import net.minecraft.class_124;
-import net.minecraft.class_2561;
-import net.minecraft.class_2583;
-import net.minecraft.class_332;
-import net.minecraft.class_342;
-import net.minecraft.class_4185;
-import net.minecraft.class_437;
-import net.minecraft.class_5481;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.text.OrderedText;
+import net.minecraft.text.Style;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 
-public class ClaveScreen extends class_437 {
+public class ClaveScreen extends Screen {
    private static final int MAX_INTENTOS = 3;
    private static final long BLOQUEO_MS = 300000L;
    private static int intentosFallidos = 0;
@@ -23,35 +23,36 @@ public class ClaveScreen extends class_437 {
    private static final int PANEL_ANCHO = 260;
    private static final int PANEL_ALTO = 140;
    private static final String[] CALABAZA = new String[]{"....SS.....", "...OSSOO...", ".OOOOOOOOO.", "OOOOOOOOOOO", "OOKOOOOOKOO", "OKKKOOOKKKO", "OOOOOOOOOOO", "OKOKKKKKOKO", ".OKKOKOKKO.", "..OOOOOOO.."};
-   private class_342 campo;
-   private class_4185 botonEntrar;
+   private TextFieldWidget campo;
+   private ButtonWidget botonEntrar;
    private boolean error = false;
    private long ultimoMs;
    private int panelX;
    private int panelY;
 
    public ClaveScreen() {
-      super(class_2561.method_43470("PANEL DE MODERACIÓN"));
+      super(Text.literal("PANEL DE MODERACIÓN"));
    }
 
-   protected void method_25426() {
-      int cx = this.field_22789 / 2;
+   @Override
+   protected void init() {
+      int cx = this.width / 2;
       this.panelX = cx - 130;
-      this.panelY = this.field_22790 / 2 - 70;
-      this.campo = new class_342(this.field_22793, cx - 100, this.panelY + 62, 200, 20, class_2561.method_43470("Clave"));
-      this.campo.method_1880(64);
-      this.campo.method_1854((texto, inicio) -> class_5481.method_30747("*".repeat(texto.length()), class_2583.field_24360.method_36139(16751130)));
-      this.method_37063(this.campo);
-      this.method_48265(this.campo);
-      this.botonEntrar = class_4185.method_46430(textoBoton("Entrar"), (b) -> this.comprobar()).method_46434(cx - 100, this.panelY + 90, 98, 20).method_46431();
-      this.method_37063(this.botonEntrar);
-      this.method_37063(class_4185.method_46430(textoBoton("Cancelar"), (b) -> this.method_25419()).method_46434(cx + 2, this.panelY + 90, 98, 20).method_46431());
+      this.panelY = this.height / 2 - 70;
+      this.campo = new TextFieldWidget(this.textRenderer, cx - 100, this.panelY + 62, 200, 20, Text.literal("Clave"));
+      this.campo.setMaxLength(64);
+      this.campo.setRenderTextProvider((texto, inicio) -> OrderedText.styledForwardsVisitedString("*".repeat(texto.length()), Style.EMPTY.withColor(16751130)));
+      this.addDrawableChild(this.campo);
+      this.setInitialFocus(this.campo);
+      this.botonEntrar = ButtonWidget.builder(textoBoton("Entrar"), (b) -> this.comprobar()).dimensions(cx - 100, this.panelY + 90, 98, 20).build();
+      this.addDrawableChild(this.botonEntrar);
+      this.addDrawableChild(ButtonWidget.builder(textoBoton("Cancelar"), (b) -> this.close()).dimensions(cx + 2, this.panelY + 90, 98, 20).build());
       this.ultimoMs = System.currentTimeMillis();
       this.actualizarBloqueo();
    }
 
-   private static class_2561 textoBoton(String texto) {
-      return class_2561.method_43470(texto).method_27694((s) -> s.method_36139(16751130).method_10982(true));
+   private static Text textoBoton(String texto) {
+      return Text.literal(texto).styled((s) -> s.withColor(16751130).withBold(true));
    }
 
    private void actualizarBloqueo() {
@@ -66,19 +67,19 @@ public class ClaveScreen extends class_437 {
 
       this.ultimoMs = ahora;
       boolean bloqueado = restanteMs > 0L;
-      this.campo.method_1888(!bloqueado);
-      this.botonEntrar.field_22763 = !bloqueado;
+      this.campo.setEditable(!bloqueado);
+      this.botonEntrar.active = !bloqueado;
    }
 
    private void comprobar() {
       if (restanteMs <= 0L) {
-         if (Config.claveCorrecta(this.campo.method_1882())) {
+         if (Config.claveCorrecta(this.campo.getText())) {
             intentosFallidos = 0;
             Config.desbloqueado = true;
-            this.field_22787.method_1507(new ModeracionScreen());
+            this.client.setScreen(new ModeracionScreen());
          } else {
             this.error = true;
-            this.campo.method_1852("");
+            this.campo.setText("");
             ++intentosFallidos;
             if (intentosFallidos >= 3) {
                intentosFallidos = 0;
@@ -87,13 +88,13 @@ public class ClaveScreen extends class_437 {
                this.actualizarBloqueo();
             }
          }
-
       }
    }
 
-   public boolean method_25404(int keyCode, int scanCode, int modifiers) {
+   @Override
+   public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
       if (keyCode != 257 && keyCode != 335) {
-         return super.method_25404(keyCode, scanCode, modifiers);
+         return super.keyPressed(keyCode, scanCode, modifiers);
       } else {
          this.comprobar();
          return true;
@@ -107,14 +108,14 @@ public class ClaveScreen extends class_437 {
       return -16777216 | r << 16 | g << 8 | bl;
    }
 
-   private void dibujarMarco(class_332 c, int x, int y, int w, int h, int grosor, int color) {
-      c.method_25294(x, y, x + w, y + grosor, color);
-      c.method_25294(x, y + h - grosor, x + w, y + h, color);
-      c.method_25294(x, y, x + grosor, y + h, color);
-      c.method_25294(x + w - grosor, y, x + w, y + h, color);
+   private void dibujarMarco(DrawContext c, int x, int y, int w, int h, int grosor, int color) {
+      c.fill(x, y, x + w, y + grosor, color);
+      c.fill(x, y + h - grosor, x + w, y + h, color);
+      c.fill(x, y, x + grosor, y + h, color);
+      c.fill(x + w - grosor, y, x + w, y + h, color);
    }
 
-   private void dibujarCalabaza(class_332 c, int x, int y, int p) {
+   private void dibujarCalabaza(DrawContext c, int x, int y, int p) {
       for(int fila = 0; fila < CALABAZA.length; ++fila) {
          String linea = CALABAZA[fila];
 
@@ -133,38 +134,38 @@ public class ClaveScreen extends class_437 {
                color = -16777216;
             }
 
-            c.method_25294(x + col * p, y + fila * p, x + (col + 1) * p, y + (fila + 1) * p, color);
+            c.fill(x + col * p, y + fila * p, x + (col + 1) * p, y + (fila + 1) * p, color);
          }
       }
-
    }
 
-   public void method_25394(class_332 context, int mouseX, int mouseY, float delta) {
+   @Override
+   public void render(DrawContext context, int mouseX, int mouseY, float delta) {
       this.actualizarBloqueo();
-      int cx = this.field_22789 / 2;
-      context.method_25296(0, 0, this.field_22789, this.field_22790, -16777216, -14020608);
+      int cx = this.width / 2;
+      context.fillGradient(0, 0, this.width, this.height, -16777216, -14020608);
       float pulso = (float)((Math.sin((double)System.currentTimeMillis() / (double)450.0F) + (double)1.0F) / (double)2.0F);
       int colorBorde = mezclar(-7718400, -26086, pulso);
-      context.method_25294(this.panelX, this.panelY, this.panelX + 260, this.panelY + 140, -16777216);
+      context.fill(this.panelX, this.panelY, this.panelX + 260, this.panelY + 140, -16777216);
       this.dibujarMarco(context, this.panelX, this.panelY, 260, 140, 2, colorBorde);
       this.dibujarMarco(context, this.panelX + 5, this.panelY + 5, 250, 130, 1, -7718400);
       int p = 3;
       int anchoCalabaza = CALABAZA[0].length() * p;
       this.dibujarCalabaza(context, this.panelX + 14, this.panelY + 12, p);
       this.dibujarCalabaza(context, this.panelX + 260 - 14 - anchoCalabaza, this.panelY + 12, p);
-      class_2561 titulo = class_2561.method_43470("PANEL DE MODERACIÓN").method_27692(class_124.field_1067);
-      context.method_27534(this.field_22793, titulo, cx, this.panelY + 16, -26086);
-      context.method_27534(this.field_22793, class_2561.method_43470("- Solo para el staff -"), cx, this.panelY + 30, -3381760);
-      context.method_27534(this.field_22793, class_2561.method_43470("Introduce la clave"), cx, this.panelY + 48, -34304);
+      Text titulo = Text.literal("PANEL DE MODERACIÓN").formatted(Formatting.BOLD);
+      context.drawCenteredTextWithShadow(this.textRenderer, titulo, cx, this.panelY + 16, -26086);
+      context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("- Solo para el staff -"), cx, this.panelY + 30, -3381760);
+      context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Introduce la clave"), cx, this.panelY + 48, -34304);
       if (restanteMs > 0L) {
          long seg = (restanteMs + 999L) / 1000L;
          String tiempo = String.format("%d:%02d", seg / 60L, seg % 60L);
-         context.method_27534(this.field_22793, class_2561.method_43470("Demasiados intentos. Espera " + tiempo).method_27692(class_124.field_1067), cx, this.panelY + 118, -45824);
+         context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Demasiados intentos. Espera " + tiempo).formatted(Formatting.BOLD), cx, this.panelY + 118, -45824);
       } else if (this.error) {
          int quedan = 3 - intentosFallidos;
-         context.method_27534(this.field_22793, class_2561.method_43470("Clave incorrecta (intentos restantes: " + quedan + ")"), cx, this.panelY + 118, -45824);
+         context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Clave incorrecta (intentos restantes: " + quedan + ")"), cx, this.panelY + 118, -45824);
       }
 
-      super.method_25394(context, mouseX, mouseY, delta);
+      super.render(context, mouseX, mouseY, delta);
    }
 }
