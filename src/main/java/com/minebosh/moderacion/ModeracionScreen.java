@@ -57,7 +57,6 @@ public class ModeracionScreen extends Screen {
    private static final int COLOR_DESPLEGABLE_FONDO = 0xE61A0A10;
 
    // ===== Layout y datos =====
-   private static final String[] SERVIDORES = new String[]{"lobby", "survival", "skyblock"};
    private static final int ANCHO_BOTON = 64;
    private static final int ALTO = 20;
    private static final int MAX_MOTIVOS_VISIBLES = 10;
@@ -117,9 +116,7 @@ public class ModeracionScreen extends Screen {
    private ButtonWidget ipBtn;
    private ButtonWidget copiarMuteBtn;
    private ButtonWidget copiarBanBtn;
-   private ButtonWidget serverBtn;
 
-   private boolean servidoresAbierto;
    private boolean motivosAbierto;
    private int motivosScroll;
 
@@ -235,7 +232,6 @@ public class ModeracionScreen extends Screen {
       this.pestanaActual = Pestana.MUTES;
       this.nivelActual = 1;
       this.mensaje = Text.empty();
-      this.servidoresAbierto = false;
       this.motivosAbierto = false;
       this.motivosScroll = 0;
       this.registroScroll = 0;
@@ -251,7 +247,6 @@ public class ModeracionScreen extends Screen {
    @Override
    protected void init() {
       this.panelAncho = 398;
-      this.servidoresAbierto = false;
       this.motivosAbierto = false;
 
       Random azar = new Random(31L);
@@ -274,8 +269,8 @@ public class ModeracionScreen extends Screen {
          && this.registroCajaBottomY - this.registroCajaTopY >= 80;
 
       // ----- Pestañas -----
-      this.tabsY = this.panelTopY + 12;
-      this.tituloY = this.tabsY - 20;
+      this.tabsY = this.panelTopY + 18;
+      this.tituloY = this.panelTopY - 8;
       int cuarto = (this.panelAncho - 12) / 4;
       int paso = cuarto + 4;
       int ultimoAncho = this.panelAncho - paso * 3;
@@ -337,7 +332,6 @@ public class ModeracionScreen extends Screen {
       // ----- Selector de motivo, vista previa y ejecución -----
       this.filasY0 = this.usuarioY + ALTO + 8;
       this.motivoBtn = BotonNaranja.nuevo(Text.of("Elige una razón ▾"), (b) -> {
-         this.servidoresAbierto = false;
          this.motivosAbierto = !this.motivosAbierto;
          if (this.motivosAbierto) {
             this.centrarScrollEnSeleccion();
@@ -379,7 +373,7 @@ public class ModeracionScreen extends Screen {
       // ----- Utilidades -----
       this.utilidadesLabelY = this.cerrarY + ALTO + 6;
       this.utilidadesY = this.utilidadesLabelY + 10;
-      int anchoUtil = (this.panelAncho - 20) / 6;
+      int anchoUtil = (this.panelAncho - 8) / 3;
       int xUtil = this.panelX;
 
       ButtonWidget vanishBtn = BotonNaranja.nuevo(Text.of("Vanish"), (b) -> this.enviar("vanish"))
@@ -392,26 +386,9 @@ public class ModeracionScreen extends Screen {
       this.addDrawableChild(flyBtn);
       xUtil += anchoUtil + 4;
 
-      ButtonWidget velSueloBtn = BotonNaranja.nuevo(Text.of("Vel. Suelo"), (b) -> this.enviar("flyspeed walk 10"))
-         .dimensions(xUtil, this.utilidadesY, anchoUtil, ALTO).build();
-      this.addDrawableChild(velSueloBtn);
-      xUtil += anchoUtil + 4;
-
-      ButtonWidget velVueloBtn = BotonNaranja.nuevo(Text.of("Vel. Vuelo"), (b) -> this.enviar("flyspeed fly 4"))
-         .dimensions(xUtil, this.utilidadesY, anchoUtil, ALTO).build();
-      this.addDrawableChild(velVueloBtn);
-      xUtil += anchoUtil + 4;
-
       ButtonWidget alertsBtn = BotonNaranja.nuevo(Text.of("Alertas"), (b) -> this.enviar("alerts"))
-         .dimensions(xUtil, this.utilidadesY, anchoUtil, ALTO).build();
+         .dimensions(xUtil, this.utilidadesY, this.panelX + this.panelAncho - xUtil, ALTO).build();
       this.addDrawableChild(alertsBtn);
-      xUtil += anchoUtil + 4;
-
-      this.serverBtn = BotonNaranja.nuevo(Text.of("Server ▾"), (b) -> {
-         this.motivosAbierto = false;
-         this.servidoresAbierto = !this.servidoresAbierto;
-      }).dimensions(xUtil, this.utilidadesY, this.panelX + this.panelAncho - xUtil, ALTO).build();
-      this.addDrawableChild(this.serverBtn);
 
       this.mensajeY = this.utilidadesY + ALTO + 14;
 
@@ -708,48 +685,8 @@ public class ModeracionScreen extends Screen {
    }
 
    // =====================================================================
-   // Desplegables
+   // Desplegable de motivos
    // =====================================================================
-
-   private List<String> opcionesServidor() {
-      List<String> opciones = new ArrayList<>();
-      opciones.add("Ver lista");
-      for (String servidor : SERVIDORES) {
-         opciones.add(servidor);
-      }
-      return opciones;
-   }
-
-   private int servidoresAncho() {
-      return Math.max(this.serverBtn.getWidth(), 110);
-   }
-
-   private int servidoresY0(int cantidad) {
-      int alto = cantidad * 14;
-      int arriba = this.utilidadesY - 2 - alto;
-      return arriba >= 4 ? arriba : this.utilidadesY + ALTO + 2;
-   }
-
-   private void renderizarDesplegableServidores(DrawContext context, int mouseX, int mouseY) {
-      if (!this.servidoresAbierto) {
-         return;
-      }
-      List<String> opciones = this.opcionesServidor();
-      int x1 = this.panelX + this.panelAncho;
-      int x0 = x1 - this.servidoresAncho();
-      int y0 = this.servidoresY0(opciones.size());
-      int y1 = y0 + opciones.size() * 14;
-      context.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, ROJO);
-      context.fill(x0, y0, x1, y1, COLOR_DESPLEGABLE_FONDO);
-      for (int i = 0; i < opciones.size(); ++i) {
-         int y = y0 + i * 14;
-         boolean encima = mouseX >= x0 && mouseX < x1 && mouseY >= y && mouseY < y + 14;
-         if (encima) {
-            context.fill(x0, y, x1, y + 14, 0x66FFFFFF);
-         }
-         context.drawTextWithShadow(this.textRenderer, Text.of(opciones.get(i)), x0 + 4, y + 3, i == 0 ? COLOR_SELECCION : BLANCO);
-      }
-   }
 
    private int motivosY0() {
       return this.filasY0 + ALTO + 1;
@@ -821,10 +758,6 @@ public class ModeracionScreen extends Screen {
          this.motivosAbierto = false;
          return true;
       }
-      if (keyCode == 256 && this.servidoresAbierto) {
-         this.servidoresAbierto = false;
-         return true;
-      }
       if (keyCode == 258 && this.campoUsuario != null && this.campoUsuario.visible && this.campoUsuario.isFocused()) {
          List<String> coincidencias = this.coincidenciasNombres();
          if (!coincidencias.isEmpty()) {
@@ -856,28 +789,6 @@ public class ModeracionScreen extends Screen {
          if (!sobreBoton) {
             this.motivosAbierto = false;
             return true;
-         }
-      }
-
-      if (this.servidoresAbierto) {
-         List<String> opciones = this.opcionesServidor();
-         int x1 = this.panelX + this.panelAncho;
-         int x0 = x1 - this.servidoresAncho();
-         int y0 = this.servidoresY0(opciones.size());
-         if (button == 0 && mouseX >= x0 && mouseX < x1 && mouseY >= y0) {
-            int indice = (int) ((mouseY - y0) / 14.0);
-            if (indice >= 0 && indice < opciones.size()) {
-               this.servidoresAbierto = false;
-               if (indice == 0) {
-                  this.enviar("server");
-               } else {
-                  this.enviar("server " + opciones.get(indice));
-               }
-               return true;
-            }
-         }
-         if (!this.serverBtn.isMouseOver(mouseX, mouseY)) {
-            this.servidoresAbierto = false;
          }
       }
 
@@ -1102,9 +1013,18 @@ public class ModeracionScreen extends Screen {
       int centroTitulo = this.panelX + this.panelAncho / 2;
       context.drawCenteredTextWithShadow(this.textRenderer, titulo, centroTitulo, this.tituloY - 10, DORADO);
 
-      // Barra bajo la pestaña activa
+      // Etiquetas de sección encima de las pestañas
       int cuarto = (this.panelAncho - 12) / 4;
       int paso = cuarto + 4;
+      int seccionY = this.tabsY - 11;
+      int centroHelper = this.panelX + cuarto + 2;
+      int centroTMod = this.panelX + paso * 2 + cuarto / 2;
+      int centroMod = this.panelX + paso * 3 + (this.panelAncho - paso * 3) / 2;
+      context.drawCenteredTextWithShadow(this.textRenderer, Text.of("Helper"), centroHelper, seccionY, GRIS_SUAVE);
+      context.drawCenteredTextWithShadow(this.textRenderer, Text.of("T-Mod"), centroTMod, seccionY, GRIS_SUAVE);
+      context.drawCenteredTextWithShadow(this.textRenderer, Text.of("Mod"), centroMod, seccionY, GRIS_SUAVE);
+
+      // Barra bajo la pestaña activa
       int indice = this.pestanaActual.ordinal();
       int barraX = this.panelX + paso * indice;
       int barraAncho = indice == 3 ? this.panelAncho - paso * 3 : cuarto;
@@ -1131,7 +1051,6 @@ public class ModeracionScreen extends Screen {
 
       this.renderizarSugerencias(context, mouseX, mouseY);
       this.renderizarDesplegableMotivos(context, mouseX, mouseY);
-      this.renderizarDesplegableServidores(context, mouseX, mouseY);
    }
 
    // =====================================================================
