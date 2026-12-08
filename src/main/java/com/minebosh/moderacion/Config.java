@@ -1,3 +1,6 @@
+Aquí tienes tu `Config.java` completo con los 5 motivos de **Mute** actualizados:
+
+```java
 package com.minebosh.moderacion;
 
 import java.security.MessageDigest;
@@ -12,12 +15,13 @@ public class Config {
    private static final int CLAVE_ITERACIONES = 200000;
    public static boolean desbloqueado = false;
 
-   // ===== HELPER =====
+   // ===== HELPER / T-MOD / MOD (Mutes) =====
    public static final Motivo[] MOTIVOS_MUTE = new Motivo[]{
       new Motivo("Flood/Spam", "10m", "30m", "1h"),
-      new Motivo("Insultos al Servidor/Insultos al Staff", "1h", "6h", "1d"),
+      new Motivo("Insultos al servidor/Insultos al Staff", "1h", "6h", "1d"),
       new Motivo("Links Inapropiados", "3h", "1d", "3d"),
-      new Motivo("Mal uso de helpop", "20m", "40m", "1h")
+      new Motivo("Mal uso de helpop", "20m", "40m", "1h"),
+      new Motivo("Toxicidad / Insultos", "15m", "1h", "6h")
    };
 
    public static final Motivo[] MOTIVOS_BAN = new Motivo[]{
@@ -97,3 +101,4 @@ public class Config {
       }
    }
 }
+```
