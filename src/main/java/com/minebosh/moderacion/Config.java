@@ -56,4 +56,54 @@ public class Config {
       Motivo[] r = new Motivo[a.length + b.length];
       System.arraycopy(a, 0, r, 0, a.length);
       System.arraycopy(b, 0, r, a.length, b.length);
-      return
+      return r;
+   }
+
+   public static boolean licenciaValida() {
+      return true;
+   }
+
+   public static boolean claveCorrecta(String intento) {
+      if (intento == null) {
+         return false;
+      }
+      try {
+         byte[] sal = HexFormat.of().parseHex(CLAVE_SAL);
+         PBEKeySpec spec = new PBEKeySpec(intento.toCharArray(), sal, CLAVE_ITERACIONES, 256);
+         byte[] hash = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
+         return MessageDigest.isEqual(hash, HexFormat.of().parseHex(CLAVE_HASH));
+      } catch (Exception e) {
+         return false;
+      }
+   }
+
+   private static String formatearMotivo(Motivo motivo, int nivel) {
+      return INCLUIR_NIVEL_EN_MOTIVO ? motivo.nombre() + " #" + nivel : motivo.nombre();
+   }
+
+   // /mute Nick Tiempo Motivo
+   public static String comandoMute(String usuario, Motivo motivo, int nivel) {
+      return "/mute " + usuario + " " + motivo.tiempo(nivel) + " " + formatearMotivo(motivo, nivel);
+   }
+
+   // /ban Nick Tiempo Motivo  o  /ipban Nick Tiempo Motivo
+   public static String comandoBan(String usuario, Motivo motivo, int nivel, boolean porIp) {
+      String cmd = porIp ? "/ipban " : "/ban ";
+      return cmd + usuario + " " + motivo.tiempo(nivel) + " " + formatearMotivo(motivo, nivel);
+   }
+
+   // Texto para copiar (Mute y Ban)
+   public static String textoCopiable(String nick, String razon, String modalidad) {
+      return "Nick: " + nick + "\nMotivo: " + razon + "\nMod: " + modalidad + "\nPruebas: (no hay nada)";
+   }
+
+   public static record Motivo(String nombre, String t1, String t2, String t3) {
+      public String tiempo(int nivel) {
+         switch (nivel) {
+            case 1 -> { return this.t1; }
+            case 2 -> { return this.t2; }
+            default -> { return this.t3; }
+         }
+      }
+   }
+}
