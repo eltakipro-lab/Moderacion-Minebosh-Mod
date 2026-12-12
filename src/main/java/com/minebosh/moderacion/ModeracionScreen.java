@@ -27,6 +27,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Style;
@@ -44,6 +45,8 @@ public class ModeracionScreen extends Screen {
    private static final int DORADO = 0xFFFFD700;
    private static final int BLANCO = 0xFFFFFFFF;
    private static final int GRIS_SUAVE = 0xFFBBBBBB;
+   private static final int FONDO_PANEL = 0xCC0F2418;
+   private static final int FONDO_REGISTRO = 0xCC3A0D12;
    private static final int SEPARADOR = 0x40FFFFFF;
    private static final int COLOR_REGISTRO_ACCION = 0xFFE8E8E8;
    private static final int COLOR_REGISTRO_RESPUESTA = 0xFFA5F0B5;
@@ -51,49 +54,18 @@ public class ModeracionScreen extends Screen {
    private static final int COLOR_AVISO = 0xFFFFFF99;
    private static final int COLOR_SELECCION = 0xFF8BE28B;
    private static final int COLOR_DESPLEGABLE_FONDO = 0xE61A0A10;
-
-   // ===== Listas de motivos por rol y subbotón =====
-   private static final String[] MOTIVOS_HELPER_MUTE = new String[]{
-      "Flood/Spam",
-      "Insultos al servidor/Insultos al Staff",
-      "Links Inapropiados",
-      "Mal uso de helpop",
-      "Toxicidad / Insultos"
-   };
-   private static final String[] MOTIVOS_HELPER_BAN = new String[]{
-      "Bug Abuse",
-      "Alianza con Hacker"
-   };
-   private static final String[] MOTIVOS_TMOD_BAN = new String[]{
-      "Bug Abuse",
-      "Alianza con Hacker",
-      "Mentir al Staff",
-      "Cheating Blatant",
-      "Advertising"
-   };
-   private static final String[] MOTIVOS_MOD_BAN = new String[]{
-      "Bug Abuse",
-      "Alianza con Hacker",
-      "Mentir al Staff",
-      "Cheating Blatant",
-      "Advertising",
-      "Ban Evading",
-      "Tpa Kill",
-      "Truce",
-      "Estafa"
-   };
+   private static final int EFECTO_HOVER = 0x66FFFFFF;
 
    // ===== Layout y datos =====
+   private static final String[] SERVIDORES = {"lobby", "survival", "skyblock"};
    private static final int ALTO = 20;
-   private static final int ALTO_ROL = 24;
    private static final int MAX_MOTIVOS_VISIBLES = 10;
    private static final int REGISTRO_ANCHO = 220;
    private static final Path ARCHIVO_ESTADO = FabricLoader.getInstance().getConfigDir().resolve("moderacion-minebosh-tabs.properties");
    private static final Path ARCHIVO_HISTORIAL = FabricLoader.getInstance().getConfigDir().resolve("moderacion-minebosh-tabs-historial.log");
    private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-   // ===== Sprites navideños =====
-   private static final String[] SPRITE_ARBOL = new String[]{
+   private static final String[] SPRITE_ARBOL = {
       ".....y.....",
       "....vvv....",
       "...vvovv...",
@@ -106,24 +78,13 @@ public class ModeracionScreen extends Screen {
       "...ttt....."
    };
 
-   private static final String[] SPRITE_REGALO = new String[]{
-      "..y...y..",
-      "...yyy...",
-      "rrrrryrrr",
-      "rrrrryrrr",
-      "yyyyyyyyy",
-      "rrrrryrrr",
-      "rrrrryrrr",
-      "rrrrrrrrr"
-   };
-
    private int[] estrellas = new int[0];
 
-   private Rol rolActual = null; // null = pantalla de bienvenida
-   private boolean esBanSub = false; // false = Mute, true = Ban
+   private Pestana pestanaActual = Pestana.MUTES;
    private int nivelActual = 1;
-   private boolean usarIp = false;
-   private float transparenciaFondo = 0.80F; // 0.15F .. 1.00F
+   private int modModo = 0;   // Mod: 0 = mute, 1 = /ban, 2 = /ipban
+   private int tmodModo = 0;  // T-Mod: 0 = mute, 1 = /ban, 2 = /ipban
+   private boolean usarIp = false; // Baneos: /ban o /ipban
 
    private TextFieldWidget campoUsuario;
    private TextFieldWidget campoModalidad;
@@ -137,41 +98,28 @@ public class ModeracionScreen extends Screen {
    private Text mensaje = Text.empty();
 
    private Config.Motivo motivoMuteSel;
-   private Config.Motivo motivoHelperBanSel;
-   private Config.Motivo motivoTModBanSel;
-   private Config.Motivo motivoModBanSel;
+   private Config.Motivo motivoBanSel;
+   private Config.Motivo motivoTModSel;
+   private Config.Motivo motivoModSel;
 
-   private ButtonWidget rolHelperBtn;
-   private ButtonWidget rolTModBtn;
-   private ButtonWidget rolModBtn;
-   private ButtonWidget subMuteBtn;
-   private ButtonWidget subBanBtn;
+   private BotonNaranja motivoBtn;
+   private BotonNaranja nivelBtn;
+   private BotonNaranja ejecutarBtn;
+   private BotonNaranja ipBtn;
+   private BotonNaranja serverBtn;
+   private BotonNaranja copiarMuteBtn;
+   private BotonNaranja copiarBanBtn;
+   private BotonNaranja logsBtn;
 
-   private ButtonWidget historialBtn;
-   private ButtonWidget ssComandoBtn;
-   private ButtonWidget logsBtn;
-   private ButtonWidget motivoBtn;
-   private ButtonWidget nivelBtn;
-   private ButtonWidget ejecutarBtn;
-   private ButtonWidget ipBtn;
-   private ButtonWidget copiarMuteBtn;
-   private ButtonWidget copiarBanBtn;
-
-   private ButtonWidget vanishBtn;
-   private ButtonWidget flyBtn;
-   private ButtonWidget menosOpacidadBtn;
-   private ButtonWidget masOpacidadBtn;
-
+   private boolean servidoresAbierto;
    private boolean motivosAbierto;
    private int motivosScroll;
 
    private int panelX;
-   private int panelAncho;
+   private int panelAncho = 398;
    private int panelTopY;
    private int panelBottomY;
-   private int tituloY;
-   private int rolesY;
-   private int subTabsY;
+   private int tabsY;
    private int usuarioY;
    private int sugerenciasY;
    private int sugerenciasAncho;
@@ -186,26 +134,21 @@ public class ModeracionScreen extends Screen {
 
    private boolean mostrarRegistro;
    private int registroX;
-   private int registroAncho;
+   private int registroAncho = REGISTRO_ANCHO;
    private int registroCajaTopY;
    private int registroCajaBottomY;
    private int registroContenidoY0;
    private int registroContenidoY1;
    private int registroScroll;
-   private boolean registroAutoScroll;
-   private final List<OrderedText> registroLineasCache;
-   private final List<Integer> registroColoresCache;
-   private int registroCacheTamano;
-   private int registroCacheAncho;
+   private boolean registroAutoScroll = true;
+   private final List<OrderedText> registroLineasCache = new ArrayList<>();
+   private final List<Integer> registroColoresCache = new ArrayList<>();
+   private int registroCacheTamano = -1;
+   private int registroCacheAncho = -1;
 
    // =====================================================================
-   // Utilidades de dibujo
+   // Dibujo auxiliar
    // =====================================================================
-
-   private static int conAlfa(int rgb, float alfa) {
-      int a = Math.max(0, Math.min(255, Math.round(alfa * 255.0F)));
-      return (a << 24) | (rgb & 0x00FFFFFF);
-   }
 
    private static void dibujarSprite(DrawContext context, String[] filas, int x, int y, int escala, IntUnaryOperator colorDe) {
       for (int fy = 0; fy < filas.length; ++fy) {
@@ -223,16 +166,8 @@ public class ModeracionScreen extends Screen {
       switch (ch) {
          case 'v': return 0xFF1E7B34;
          case 'o': return 0xFFE8483A;
-         case 'y': return 0xFFFFD700;
+         case 'y': return DORADO;
          case 't': return 0xFF6B3E1E;
-         default: return 0;
-      }
-   }
-
-   private static int colorRegalo(int ch) {
-      switch (ch) {
-         case 'r': return 0xFFC0302F;
-         case 'y': return 0xFFFFD700;
          default: return 0;
       }
    }
@@ -252,28 +187,21 @@ public class ModeracionScreen extends Screen {
       }
    }
 
-   private void dibujarAmbienteNavidad(DrawContext context) {
+   /** Fondo navideño y paneles. Se dibuja antes que los widgets. */
+   private void dibujarFondo(DrawContext context) {
       long t = System.currentTimeMillis();
-      context.fillGradient(0, 0, this.width, this.height, conAlfa(0x0B2A1A, this.transparenciaFondo), conAlfa(0x3A0D12, this.transparenciaFondo));
+      context.fill(0, 0, this.width, this.height, 0xFF0B2A1A);
+      context.fill(0, this.height / 2, this.width, this.height, 0xFF3A0D12);
 
-      // Guirnalda superior de luces
-      for (int x = 12; x < this.width - 12; x += 18) {
-         boolean par = ((x / 18) + (int) (t / 400L)) % 2 == 0;
-         int colorLuz = par ? DORADO : (x % 36 == 0 ? VERDE_HOVER : ROJO_HOVER);
-         context.fill(x, 3, x + 3, 6, colorLuz);
-      }
-
-      // Estrellas parpadeantes
       for (int i = 0; i + 1 < this.estrellas.length; i += 2) {
          double brillo = 0.5 + 0.5 * Math.sin((double) t / 500.0 + i);
-         int alfa = 50 + (int) (brillo * 160.0);
+         int alfa = 40 + (int) (brillo * 140.0);
          context.fill(this.estrellas[i], this.estrellas[i + 1], this.estrellas[i] + 1, this.estrellas[i + 1] + 1, (alfa << 24) | 0xFFFFFF);
       }
 
-      // Nieve cayendo
       int ancho = Math.max(1, this.width);
       int alto = Math.max(1, this.height);
-      for (int i = 0; i < 95; ++i) {
+      for (int i = 0; i < 60; ++i) {
          double vel = 0.010 + (i % 4) * 0.004;
          int y = (int) (((double) t * vel + i * 37) % alto);
          int x = (int) ((i * 53 + Math.round(Math.sin((double) t / 900.0 + i) * 6.0)) % ancho);
@@ -288,11 +216,32 @@ public class ModeracionScreen extends Screen {
       int arbolX = this.width - 11 * 3 - 12;
       if (arbolX >= limite + 4) {
          dibujarSprite(context, SPRITE_ARBOL, arbolX, this.height - 10 * 3 - 12, 3, ModeracionScreen::colorArbol);
-         int regaloX = arbolX - 9 * 3 - 6;
-         if (regaloX >= limite + 4) {
-            dibujarSprite(context, SPRITE_REGALO, regaloX, this.height - 8 * 3 - 12, 3, ModeracionScreen::colorRegalo);
-         }
       }
+
+      // Paneles
+      context.fill(this.panelX - 12, this.panelTopY, this.panelX + this.panelAncho + 12, this.panelBottomY, FONDO_PANEL);
+      context.fill(this.panelX, this.utilidadesLabelY - 2, this.panelX + this.panelAncho, this.utilidadesLabelY - 1, SEPARADOR);
+      if (this.mostrarRegistro) {
+         context.fill(this.registroX - 8, this.registroCajaTopY, this.registroX + this.registroAncho + 8, this.registroCajaBottomY, FONDO_REGISTRO);
+      }
+
+      marcoNavidad(context, this.panelX - 12, this.panelTopY, this.panelX + this.panelAncho + 12, this.panelBottomY);
+      if (this.mostrarRegistro) {
+         marcoNavidad(context, this.registroX - 8, this.registroCajaTopY, this.registroX + this.registroAncho + 8, this.registroCajaBottomY);
+      }
+
+      // Barra bajo la pestaña activa
+      int cuarto = (this.panelAncho - 12) / 4;
+      int paso = cuarto + 4;
+      int indice = this.pestanaActual.ordinal();
+      int barraX = this.panelX + paso * indice;
+      int barraAncho = indice == 3 ? this.panelAncho - paso * 3 : cuarto;
+      int barraY = this.tabsY + ALTO + 1;
+      context.fill(barraX, barraY, barraX + barraAncho, barraY + 2, ROJO);
+
+      // Título
+      Text titulo = Text.literal("✦ " + this.title.getString() + " ✦");
+      context.drawCenteredTextWithShadow(this.textRenderer, titulo, this.panelX + this.panelAncho / 2, this.tabsY - 30, DORADO);
    }
 
    // =====================================================================
@@ -300,96 +249,67 @@ public class ModeracionScreen extends Screen {
    // =====================================================================
 
    public ModeracionScreen() {
-      super(Text.of("Panel de Moderación"));
-      this.servidoresInit();
-      this.registroLineasCache = new ArrayList<>();
-      this.registroColoresCache = new ArrayList<>();
-      this.registroCacheTamano = -1;
-      this.registroCacheAncho = -1;
+      super(Text.literal("Panel de Helper"));
       this.cargarEstado();
       RegistroModeracion.asegurarRegistro();
    }
 
-   private void servidoresInit() {
-      this.motivosAbierto = false;
-      this.motivosScroll = 0;
-      this.registroScroll = 0;
-      this.registroAutoScroll = true;
-   }
-
    @Override
    protected void init() {
-      this.panelAncho = 398;
-      this.motivosAbierto = false;
+      this.panelX = 20;
+      this.panelTopY = 20;
+      this.panelBottomY = this.height - 20;
 
       Random azar = new Random(31L);
-      this.estrellas = new int[140];
+      this.estrellas = new int[120];
       for (int i = 0; i < this.estrellas.length; i += 2) {
          this.estrellas[i] = azar.nextInt(Math.max(1, this.width));
          this.estrellas[i + 1] = azar.nextInt(Math.max(1, this.height));
       }
 
-      this.panelX = 20;
-      this.panelTopY = 20;
-      this.panelBottomY = this.height - 20;
-
-      this.registroAncho = REGISTRO_ANCHO;
-      int bordeDerechoPanel = this.panelX + this.panelAncho + 12;
-      this.registroX = bordeDerechoPanel + 8;
+      this.registroX = this.panelX + this.panelAncho + 12 + 8;
       this.registroCajaTopY = this.panelTopY;
       this.registroCajaBottomY = this.panelBottomY;
       this.mostrarRegistro = this.registroX + this.registroAncho + 20 <= this.width
          && this.registroCajaBottomY - this.registroCajaTopY >= 80;
 
-      // ----- 3 Botones grandes de rol: Helper, T-Mod, Mod -----
-      this.rolesY = this.panelTopY + 10;
-      this.tituloY = this.panelTopY - 8;
-      int tercio = (this.panelAncho - 8) / 3;
-      int pasoRol = tercio + 4;
-      int ultimoRolAncho = this.panelAncho - pasoRol * 2;
+      // ----- Pestañas -----
+      this.tabsY = this.panelTopY + 12;
+      int cuarto = (this.panelAncho - 12) / 4;
+      int paso = cuarto + 4;
+      int ultimoAncho = this.panelAncho - paso * 3;
 
-      this.rolHelperBtn = BotonNaranja.nuevo(Text.of("Helper"), (b) -> this.seleccionarRol(Rol.HELPER))
-         .dimensions(this.panelX, this.rolesY, tercio, ALTO_ROL).build();
-      this.rolTModBtn = BotonNaranja.nuevo(Text.of("T-Mod"), (b) -> this.seleccionarRol(Rol.TMOD))
-         .dimensions(this.panelX + pasoRol, this.rolesY, tercio, ALTO_ROL).build();
-      this.rolModBtn = BotonNaranja.nuevo(Text.of("Mod"), (b) -> this.seleccionarRol(Rol.MOD))
-         .dimensions(this.panelX + pasoRol * 2, this.rolesY, ultimoRolAncho, ALTO_ROL).build();
-      this.addDrawableChild(this.rolHelperBtn);
-      this.addDrawableChild(this.rolTModBtn);
-      this.addDrawableChild(this.rolModBtn);
+      this.addDrawableChild(BotonNaranja.nuevo(Text.literal("Mutes"), b -> this.cambiarPestana(Pestana.MUTES))
+         .dimensions(this.panelX, this.tabsY, cuarto, ALTO).build());
+      this.addDrawableChild(BotonNaranja.nuevo(Text.literal("Baneos"), b -> this.cambiarPestana(Pestana.BANEOS))
+         .dimensions(this.panelX + paso, this.tabsY, cuarto, ALTO).build());
+      this.addDrawableChild(BotonNaranja.nuevo(Text.literal("T-Mod"), b -> this.cambiarPestana(Pestana.TMOD))
+         .dimensions(this.panelX + paso * 2, this.tabsY, cuarto, ALTO).build());
+      this.addDrawableChild(BotonNaranja.nuevo(Text.literal("Mod"), b -> this.cambiarPestana(Pestana.MOD))
+         .dimensions(this.panelX + paso * 3, this.tabsY, ultimoAncho, ALTO).build());
 
-      // ----- Subbotones: Mute y Ban -----
-      this.subTabsY = this.rolesY + ALTO_ROL + 6;
-      int mitadSub = (this.panelAncho - 4) / 2;
-      this.subMuteBtn = BotonNaranja.nuevo(Text.of("Mute"), (b) -> this.seleccionarSubTab(false))
-         .dimensions(this.panelX, this.subTabsY, mitadSub, ALTO).build();
-      this.subBanBtn = BotonNaranja.nuevo(Text.of("Ban"), (b) -> this.seleccionarSubTab(true))
-         .dimensions(this.panelX + mitadSub + 4, this.subTabsY, this.panelAncho - mitadSub - 4, ALTO).build();
-      this.addDrawableChild(this.subMuteBtn);
-      this.addDrawableChild(this.subBanBtn);
-
-      // ----- Fila de usuario, modalidad y herramientas -----
-      this.usuarioY = this.subTabsY + ALTO + 8;
+      // ----- Usuario, modalidad y acciones de usuario -----
+      this.usuarioY = this.tabsY + ALTO + 8;
       int anchoBotonUsuario = 54;
       int anchoBotonesUsuario = anchoBotonUsuario * 3 + 8;
       int anchoModalidad = 90;
       int anchoUsuario = this.panelAncho - anchoBotonesUsuario - 4 - anchoModalidad - 4;
 
-      this.campoUsuario = new TextFieldWidget(this.textRenderer, this.panelX, this.usuarioY, anchoUsuario, ALTO, Text.of("Usuario"));
+      this.campoUsuario = new TextFieldWidget(this.textRenderer, this.panelX, this.usuarioY, anchoUsuario, ALTO, Text.literal("Usuario"));
       this.campoUsuario.setMaxLength(32);
       this.campoUsuario.setSuggestion("Nombre del usuario");
       this.campoUsuario.setText(this.ultimoUsuario);
-      this.campoUsuario.setChangedListener((texto) -> {
+      this.campoUsuario.setChangedListener(texto -> {
          this.ultimoUsuario = texto;
          this.guardarEstado();
       });
       this.addDrawableChild(this.campoUsuario);
 
-      this.campoModalidad = new TextFieldWidget(this.textRenderer, this.panelX + anchoUsuario + 4, this.usuarioY, anchoModalidad, ALTO, Text.of("Modalidad"));
+      this.campoModalidad = new TextFieldWidget(this.textRenderer, this.panelX + anchoUsuario + 4, this.usuarioY, anchoModalidad, ALTO, Text.literal("Modalidad"));
       this.campoModalidad.setMaxLength(32);
       this.campoModalidad.setSuggestion("Modalidad");
       this.campoModalidad.setText(this.ultimaModalidad);
-      this.campoModalidad.setChangedListener((texto) -> {
+      this.campoModalidad.setChangedListener(texto -> {
          this.ultimaModalidad = texto;
          this.guardarEstado();
       });
@@ -399,19 +319,18 @@ public class ModeracionScreen extends Screen {
       this.sugerenciasAncho = this.campoUsuario.getWidth();
 
       int xBotonesUsuario = this.panelX + this.panelAncho - anchoBotonesUsuario;
-      this.historialBtn = BotonNaranja.nuevo(Text.of("Historial"), (b) -> this.ejecutarHistorial())
-         .dimensions(xBotonesUsuario, this.usuarioY, anchoBotonUsuario, ALTO).build();
-      this.ssComandoBtn = BotonNaranja.nuevo(Text.of("SS"), (b) -> this.ejecutarSS())
-         .dimensions(xBotonesUsuario + anchoBotonUsuario + 4, this.usuarioY, anchoBotonUsuario, ALTO).build();
-      this.logsBtn = BotonNaranja.nuevo(Text.of("Logs"), (b) -> this.ejecutarLogs())
+      this.addDrawableChild(BotonNaranja.nuevo(Text.literal("Historial"), b -> this.ejecutarHistorial())
+         .dimensions(xBotonesUsuario, this.usuarioY, anchoBotonUsuario, ALTO).build());
+      this.addDrawableChild(BotonNaranja.nuevo(Text.literal("SS"), b -> this.ejecutarSS())
+         .dimensions(xBotonesUsuario + anchoBotonUsuario + 4, this.usuarioY, anchoBotonUsuario, ALTO).build());
+      this.logsBtn = BotonNaranja.nuevo(Text.literal("Logs"), b -> this.ejecutarLogs())
          .dimensions(xBotonesUsuario + (anchoBotonUsuario + 4) * 2, this.usuarioY, anchoBotonUsuario, ALTO).build();
-      this.addDrawableChild(this.historialBtn);
-      this.addDrawableChild(this.ssComandoBtn);
       this.addDrawableChild(this.logsBtn);
 
-      // ----- Selector de motivo, vista previa y ejecución -----
+      // ----- Selector de motivo, nivel y ejecución -----
       this.filasY0 = this.usuarioY + ALTO + 8;
-      this.motivoBtn = BotonNaranja.nuevo(Text.of("Elige una razón ▾"), (b) -> {
+      this.motivoBtn = BotonNaranja.nuevo(Text.literal("Elige una razón ▾"), b -> {
+         this.servidoresAbierto = false;
          this.motivosAbierto = !this.motivosAbierto;
          if (this.motivosAbierto) {
             this.centrarScrollEnSeleccion();
@@ -422,206 +341,193 @@ public class ModeracionScreen extends Screen {
       this.comandoY = this.filasY0 + ALTO + 6;
       this.ejecutarY = this.comandoY + 16;
 
-      this.nivelBtn = BotonNaranja.nuevo(Text.of("Nivel: #" + this.nivelActual), (b) -> this.cambiarNivel())
+      this.nivelBtn = BotonNaranja.nuevo(Text.literal("Nivel: #" + this.nivelActual), b -> this.cambiarNivel())
          .dimensions(this.panelX, this.ejecutarY, 100, ALTO).build();
       this.addDrawableChild(this.nivelBtn);
 
       int anchoIp = 110;
-      this.ejecutarBtn = BotonNaranja.nuevo(Text.of("Banear"), (b) -> this.ejecutarSeleccion())
+      this.ejecutarBtn = BotonNaranja.nuevo(Text.literal("Banear"), b -> this.ejecutarSeleccion())
          .dimensions(this.panelX + 104, this.ejecutarY, this.panelAncho - 104 - anchoIp - 4, ALTO).build();
       this.addDrawableChild(this.ejecutarBtn);
 
-      this.ipBtn = BotonNaranja.nuevo(Text.of(this.textoTipoBan()), (b) -> this.alternarTipo())
+      this.ipBtn = BotonNaranja.nuevo(Text.literal(this.textoTipoBan()), b -> this.alternarTipo())
          .dimensions(this.panelX + this.panelAncho - anchoIp, this.ejecutarY, anchoIp, ALTO).build();
       this.addDrawableChild(this.ipBtn);
 
       // ----- Copiar mute y ban -----
       this.accionesY = this.ejecutarY + ALTO + 6;
       int mitadCopiar = (this.panelAncho - 4) / 2;
-      this.copiarMuteBtn = BotonNaranja.nuevo(Text.of("Copiar Último Mute"), (b) -> this.copiarUltimoMute())
+      this.copiarMuteBtn = BotonNaranja.nuevo(Text.literal("Copiar Último Mute"), b -> this.copiarUltimoMute())
          .dimensions(this.panelX, this.accionesY, mitadCopiar, ALTO).build();
-      this.copiarBanBtn = BotonNaranja.nuevo(Text.of("Copiar Último Ban"), (b) -> this.copiarUltimoBan())
+      this.copiarBanBtn = BotonNaranja.nuevo(Text.literal("Copiar Último Ban"), b -> this.copiarUltimoBan())
          .dimensions(this.panelX + mitadCopiar + 4, this.accionesY, mitadCopiar, ALTO).build();
       this.addDrawableChild(this.copiarMuteBtn);
       this.addDrawableChild(this.copiarBanBtn);
 
       this.cerrarY = this.accionesY + ALTO + 4;
-      ButtonWidget cerrarBtn = BotonNaranja.nuevo(Text.of("Cerrar"), (b) -> this.close())
-         .dimensions(this.panelX, this.cerrarY, this.panelAncho, ALTO).build();
-      this.addDrawableChild(cerrarBtn);
+      this.addDrawableChild(BotonNaranja.nuevo(Text.literal("Cerrar"), b -> this.close())
+         .dimensions(this.panelX, this.cerrarY, this.panelAncho, ALTO).build());
 
-      // ----- Utilidades (Vanish, Fly, Transparencia - / +) -----
+      // ----- Utilidades -----
       this.utilidadesLabelY = this.cerrarY + ALTO + 6;
       this.utilidadesY = this.utilidadesLabelY + 10;
-      int anchoBtn = 88;
-      int anchoOpacidadBtn = 24;
+      int anchoUtil = (this.panelAncho - 20) / 6;
       int xUtil = this.panelX;
 
-      this.vanishBtn = BotonNaranja.nuevo(Text.of("Vanish"), (b) -> this.enviar("vanish"))
-         .dimensions(xUtil, this.utilidadesY, anchoBtn, ALTO).build();
-      this.addDrawableChild(this.vanishBtn);
-      xUtil += anchoBtn + 4;
+      this.addDrawableChild(BotonNaranja.nuevo(Text.literal("Vanish"), b -> this.enviar("vanish"))
+         .dimensions(xUtil, this.utilidadesY, anchoUtil, ALTO).build());
+      xUtil += anchoUtil + 4;
+      this.addDrawableChild(BotonNaranja.nuevo(Text.literal("Fly"), b -> this.enviar("fly"))
+         .dimensions(xUtil, this.utilidadesY, anchoUtil, ALTO).build());
+      xUtil += anchoUtil + 4;
+      this.addDrawableChild(BotonNaranja.nuevo(Text.literal("Vel. Suelo"), b -> this.enviar("flyspeed walk 10"))
+         .dimensions(xUtil, this.utilidadesY, anchoUtil, ALTO).build());
+      xUtil += anchoUtil + 4;
+      this.addDrawableChild(BotonNaranja.nuevo(Text.literal("Vel. Vuelo"), b -> this.enviar("flyspeed fly 4"))
+         .dimensions(xUtil, this.utilidadesY, anchoUtil, ALTO).build());
+      xUtil += anchoUtil + 4;
+      this.addDrawableChild(BotonNaranja.nuevo(Text.literal("Alertas"), b -> this.enviar("alerts"))
+         .dimensions(xUtil, this.utilidadesY, anchoUtil, ALTO).build());
+      xUtil += anchoUtil + 4;
 
-      this.flyBtn = BotonNaranja.nuevo(Text.of("Fly"), (b) -> this.enviar("fly"))
-         .dimensions(xUtil, this.utilidadesY, anchoBtn, ALTO).build();
-      this.addDrawableChild(this.flyBtn);
-
-      int xMas = this.panelX + this.panelAncho - anchoOpacidadBtn;
-      int xMenos = xMas - anchoOpacidadBtn - 4;
-      this.menosOpacidadBtn = BotonNaranja.nuevo(Text.of("-"), (b) -> this.ajustarTransparencia(-0.10F))
-         .dimensions(xMenos, this.utilidadesY, anchoOpacidadBtn, ALTO).build();
-      this.masOpacidadBtn = BotonNaranja.nuevo(Text.of("+"), (b) -> this.ajustarTransparencia(0.10F))
-         .dimensions(xMas, this.utilidadesY, anchoOpacidadBtn, ALTO).build();
-      this.addDrawableChild(this.menosOpacidadBtn);
-      this.addDrawableChild(this.masOpacidadBtn);
+      this.serverBtn = BotonNaranja.nuevo(Text.literal("Server ▾"), b -> {
+         this.motivosAbierto = false;
+         this.servidoresAbierto = !this.servidoresAbierto;
+      }).dimensions(xUtil, this.utilidadesY, this.panelX + this.panelAncho - xUtil, ALTO).build();
+      this.addDrawableChild(this.serverBtn);
 
       this.mensajeY = this.utilidadesY + ALTO + 14;
 
       // ----- Registro lateral -----
       if (this.mostrarRegistro) {
          int anchoLimpiar = 50;
-         ButtonWidget limpiarBtn = BotonNaranja.nuevo(Text.of("Limpiar"), (b) -> {
-            RegistroModeracion.limpiar();
-            this.registroCacheTamano = -1;
-            this.registroScroll = 0;
-            this.registroAutoScroll = true;
-         }).dimensions(this.registroX + this.registroAncho - anchoLimpiar - 4, this.registroCajaTopY + 2, anchoLimpiar, 12).build();
-         this.addDrawableChild(limpiarBtn);
+         this.addDrawableChild(BotonNaranja.nuevo(Text.literal("Limpiar"), b -> {
+               RegistroModeracion.limpiar();
+               this.registroCacheTamano = -1;
+               this.registroScroll = 0;
+               this.registroAutoScroll = true;
+            })
+            .dimensions(this.registroX + this.registroAncho - anchoLimpiar - 4, this.registroCajaTopY + 2, anchoLimpiar, 12).build());
          this.registroContenidoY0 = this.registroCajaTopY + 16;
          this.registroContenidoY1 = this.registroCajaBottomY - 6;
          this.registroCacheTamano = -1;
       }
 
-      this.actualizarVisibilidadPorRol();
       this.actualizarEtiquetasSancion();
       this.construirFilas();
    }
 
-   // =====================================================================
-   // Roles, subbotones y motivos
-   // =====================================================================
-
-   private void seleccionarRol(Rol rol) {
-      this.rolActual = rol;
-      this.motivosAbierto = false;
-      this.motivosScroll = 0;
-      this.actualizarVisibilidadPorRol();
-      this.actualizarEtiquetasSancion();
-      this.construirFilas();
+   @Override
+   public void close() {
+      this.guardarEstado();
+      super.close();
    }
 
-   private void seleccionarSubTab(boolean esBan) {
-      if (this.esBanSub != esBan) {
-         this.esBanSub = esBan;
+   @Override
+   public boolean shouldPause() {
+      return false;
+   }
+
+   // =====================================================================
+   // Pestañas, tipo y motivos
+   // =====================================================================
+
+   private void cambiarPestana(Pestana pestana) {
+      if (this.pestanaActual != pestana) {
          this.motivosAbierto = false;
          this.motivosScroll = 0;
+         this.pestanaActual = pestana;
          this.actualizarEtiquetasSancion();
+         this.guardarEstado();
          this.construirFilas();
       }
    }
 
-   private void ajustarTransparencia(float delta) {
-      this.transparenciaFondo = Math.max(0.15F, Math.min(1.0F, this.transparenciaFondo + delta));
-      this.guardarEstado();
-   }
-
-   private void actualizarVisibilidadPorRol() {
-      boolean activo = this.rolActual != null;
-      ((BotonNaranja) this.rolHelperBtn).setSeleccionado(this.rolActual == Rol.HELPER);
-      ((BotonNaranja) this.rolTModBtn).setSeleccionado(this.rolActual == Rol.TMOD);
-      ((BotonNaranja) this.rolModBtn).setSeleccionado(this.rolActual == Rol.MOD);
-
-      this.subMuteBtn.visible = activo;
-      this.subBanBtn.visible = activo;
-      this.campoUsuario.visible = activo;
-      this.campoModalidad.visible = activo;
-      this.historialBtn.visible = activo;
-      this.ssComandoBtn.visible = activo;
-      this.logsBtn.visible = activo;
-      this.motivoBtn.visible = activo;
-      this.nivelBtn.visible = activo;
-      this.ejecutarBtn.visible = activo;
-      this.ipBtn.visible = activo && this.esBanSub;
-      this.copiarMuteBtn.visible = activo;
-      this.copiarBanBtn.visible = activo;
+   /** Modo de sanción de la pestaña actual: 0 mute, 1 /ban, 2 /ipban; -1 si la pestaña no tiene modo. */
+   private int modoDePestana() {
+      if (this.pestanaActual == Pestana.MOD) {
+         return this.modModo;
+      }
+      if (this.pestanaActual == Pestana.TMOD) {
+         return this.tmodModo;
+      }
+      return -1;
    }
 
    private boolean esMuteActual() {
-      return !this.esBanSub;
+      if (this.pestanaActual == Pestana.MUTES) {
+         return true;
+      }
+      return this.modoDePestana() == 0;
    }
 
    private boolean porIpActual() {
-      return this.esBanSub && this.usarIp;
+      int modo = this.modoDePestana();
+      return modo == -1 ? this.usarIp : modo == 2;
    }
 
    private String textoTipoBan() {
-      return this.usarIp ? "Tipo: /ipban" : "Tipo: /ban";
+      int modo = this.modoDePestana();
+      if (modo == -1) {
+         return this.usarIp ? "Tipo: /ipban" : "Tipo: /ban";
+      }
+      switch (modo) {
+         case 0: return "Tipo: Mute";
+         case 1: return "Tipo: /ban";
+         default: return "Tipo: /ipban";
+      }
    }
 
    private void alternarTipo() {
-      if (this.esBanSub) {
-         this.usarIp = !this.usarIp;
+      switch (this.pestanaActual) {
+         case MOD:
+            this.modModo = (this.modModo + 1) % 3;
+            this.motivoModSel = null;
+            break;
+         case TMOD:
+            this.tmodModo = (this.tmodModo + 1) % 3;
+            this.motivoTModSel = null;
+            break;
+         case BANEOS:
+            this.usarIp = !this.usarIp;
+            break;
+         default:
+            break;
       }
       this.actualizarEtiquetasSancion();
       this.construirFilas();
    }
 
    private void actualizarEtiquetasSancion() {
-      ((BotonNaranja) this.subMuteBtn).setSeleccionado(!this.esBanSub);
-      ((BotonNaranja) this.subBanBtn).setSeleccionado(this.esBanSub);
-      this.ejecutarBtn.setMessage(Text.of(this.esMuteActual() ? "Mutear" : "Banear"));
-      this.ipBtn.setMessage(Text.of(this.textoTipoBan()));
-      this.ipBtn.visible = this.rolActual != null && this.esBanSub;
-   }
-
-   private static Config.Motivo[] filtrarMotivos(Config.Motivo[] origen, String[] permitidos) {
-      List<Config.Motivo> lista = new ArrayList<>();
-      for (String nombre : permitidos) {
-         for (Config.Motivo m : origen) {
-            if (m.nombre().equalsIgnoreCase(nombre)) {
-               lista.add(m);
-               break;
-            }
-         }
-      }
-      return lista.isEmpty() ? origen : lista.toArray(new Config.Motivo[0]);
+      this.ejecutarBtn.setMessage(Text.literal(this.esMuteActual() ? "Mutear" : "Banear"));
+      this.ipBtn.setMessage(Text.literal(this.textoTipoBan()));
+      this.ipBtn.visible = this.pestanaActual != Pestana.MUTES;
    }
 
    private Config.Motivo[] motivosActuales() {
-      if (!this.esBanSub) {
-         return filtrarMotivos(Config.MOTIVOS_MUTE, MOTIVOS_HELPER_MUTE);
+      switch (this.pestanaActual) {
+         case MUTES: return Config.MOTIVOS_MUTE;
+         case TMOD: return this.tmodModo == 0 ? Config.MOTIVOS_MUTE : Config.MOTIVOS_TMOD_BAN;
+         case MOD: return this.modModo == 0 ? Config.MOTIVOS_MUTE : Config.MOTIVOS_MOD_BAN;
+         default: return Config.MOTIVOS_BAN;
       }
-      if (this.rolActual == Rol.HELPER) {
-         return filtrarMotivos(Config.MOTIVOS_BAN, MOTIVOS_HELPER_BAN);
-      }
-      if (this.rolActual == Rol.TMOD) {
-         return filtrarMotivos(Config.MOTIVOS_TMOD_BAN, MOTIVOS_TMOD_BAN);
-      }
-      return filtrarMotivos(Config.MOTIVOS_MOD_BAN, MOTIVOS_MOD_BAN);
    }
 
    private Config.Motivo motivoSeleccionado() {
-      if (!this.esBanSub) {
-         return this.motivoMuteSel;
+      switch (this.pestanaActual) {
+         case MUTES: return this.motivoMuteSel;
+         case TMOD: return this.motivoTModSel;
+         case MOD: return this.motivoModSel;
+         default: return this.motivoBanSel;
       }
-      if (this.rolActual == Rol.HELPER) {
-         return this.motivoHelperBanSel;
-      }
-      if (this.rolActual == Rol.TMOD) {
-         return this.motivoTModBanSel;
-      }
-      return this.motivoModBanSel;
    }
 
    private void seleccionarMotivo(Config.Motivo motivo) {
-      if (!this.esBanSub) {
-         this.motivoMuteSel = motivo;
-      } else if (this.rolActual == Rol.HELPER) {
-         this.motivoHelperBanSel = motivo;
-      } else if (this.rolActual == Rol.TMOD) {
-         this.motivoTModBanSel = motivo;
-      } else {
-         this.motivoModBanSel = motivo;
+      switch (this.pestanaActual) {
+         case MUTES: this.motivoMuteSel = motivo; break;
+         case TMOD: this.motivoTModSel = motivo; break;
+         case MOD: this.motivoModSel = motivo; break;
+         default: this.motivoBanSel = motivo; break;
       }
       this.motivosAbierto = false;
       this.construirFilas();
@@ -629,16 +535,14 @@ public class ModeracionScreen extends Screen {
 
    private void construirFilas() {
       Config.Motivo sel = this.motivoSeleccionado();
-      String etiqueta = sel == null
-         ? "Elige una razón ▾"
-         : sel.nombre() + "  (" + sel.tiempo(this.nivelActual) + ") ▾";
-      this.motivoBtn.setMessage(Text.of(etiqueta));
-      ((BotonNaranja) this.motivoBtn).setSeleccionado(sel != null);
+      String etiqueta = sel == null ? "Elige una razón ▾" : sel.nombre() + "  (" + sel.tiempo(this.nivelActual) + ") ▾";
+      this.motivoBtn.setMessage(Text.literal(etiqueta));
+      this.motivoBtn.setSeleccionado(sel != null);
    }
 
    private void cambiarNivel() {
       this.nivelActual = this.nivelActual % 3 + 1;
-      this.nivelBtn.setMessage(Text.of("Nivel: #" + this.nivelActual));
+      this.nivelBtn.setMessage(Text.literal("Nivel: #" + this.nivelActual));
       this.construirFilas();
    }
 
@@ -754,7 +658,7 @@ public class ModeracionScreen extends Screen {
    }
 
    private void avisar(String texto) {
-      this.mensaje = Text.of(texto);
+      this.mensaje = Text.literal(texto);
    }
 
    // =====================================================================
@@ -794,32 +698,71 @@ public class ModeracionScreen extends Screen {
    }
 
    private void renderizarSugerencias(DrawContext context, int mouseX, int mouseY) {
-      if (this.campoUsuario != null && this.campoUsuario.visible && this.campoUsuario.isFocused()) {
-         List<String> sugerencias = this.coincidenciasNombres();
-         int n = Math.min(sugerencias.size(), 6);
-         if (n == 0) {
-            return;
+      if (this.campoUsuario == null || !this.campoUsuario.isActive()) {
+         return;
+      }
+      List<String> sugerencias = this.coincidenciasNombres();
+      int n = Math.min(sugerencias.size(), 6);
+      if (n == 0) {
+         return;
+      }
+      int x0 = this.panelX;
+      int x1 = this.panelX + this.sugerenciasAncho;
+      int y0 = this.sugerenciasY;
+      int y1 = this.sugerenciasY + n * 12;
+      context.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, ROJO);
+      context.fill(x0, y0, x1, y1, COLOR_DESPLEGABLE_FONDO);
+      for (int i = 0; i < n; ++i) {
+         int y = y0 + i * 12;
+         if (mouseX >= x0 && mouseX < x1 && mouseY >= y && mouseY < y + 12) {
+            context.fill(x0, y, x1, y + 12, EFECTO_HOVER);
          }
-         int x0 = this.panelX;
-         int x1 = this.panelX + this.sugerenciasAncho;
-         int y0 = this.sugerenciasY;
-         int y1 = this.sugerenciasY + n * 12;
-         context.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, ROJO);
-         context.fill(x0, y0, x1, y1, COLOR_DESPLEGABLE_FONDO);
-         for (int i = 0; i < n; ++i) {
-            int y = y0 + i * 12;
-            boolean encima = mouseX >= x0 && mouseX < x1 && mouseY >= y && mouseY < y + 12;
-            if (encima) {
-               context.fill(x0, y, x1, y + 12, 0x66FFFFFF);
-            }
-            context.drawTextWithShadow(this.textRenderer, Text.of(sugerencias.get(i)), x0 + 4, y + 2, i == 0 ? COLOR_SELECCION : BLANCO);
-         }
+         context.drawTextWithShadow(this.textRenderer, Text.literal(sugerencias.get(i)), x0 + 4, y + 2, i == 0 ? COLOR_SELECCION : BLANCO);
       }
    }
 
    // =====================================================================
-   // Desplegable de motivos
+   // Desplegables
    // =====================================================================
+
+   private List<String> opcionesServidor() {
+      List<String> opciones = new ArrayList<>();
+      opciones.add("Ver lista");
+      for (String servidor : SERVIDORES) {
+         opciones.add(servidor);
+      }
+      return opciones;
+   }
+
+   private int servidoresAncho() {
+      return Math.max(this.serverBtn.getWidth(), 110);
+   }
+
+   private int servidoresY0(int cantidad) {
+      int alto = cantidad * 14;
+      int arriba = this.utilidadesY - 2 - alto;
+      return arriba >= 4 ? arriba : this.utilidadesY + ALTO + 2;
+   }
+
+   private void renderizarDesplegableServidores(DrawContext context, int mouseX, int mouseY) {
+      if (!this.servidoresAbierto) {
+         return;
+      }
+      List<String> opciones = this.opcionesServidor();
+      int x1 = this.panelX + this.panelAncho;
+      int x0 = x1 - this.servidoresAncho();
+      int y0 = this.servidoresY0(opciones.size());
+      int y1 = y0 + opciones.size() * 14;
+      context.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, ROJO);
+      context.fill(x0, y0, x1, y1, COLOR_DESPLEGABLE_FONDO);
+      for (int i = 0; i < opciones.size(); ++i) {
+         int y = y0 + i * 14;
+         if (mouseX >= x0 && mouseX < x1 && mouseY >= y && mouseY < y + 14) {
+            context.fill(x0, y, x1, y + 14, EFECTO_HOVER);
+         }
+         context.drawTextWithShadow(this.textRenderer, Text.literal(opciones.get(i)), x0 + 4, y + 3, i == 0 ? COLOR_SELECCION : BLANCO);
+      }
+   }
 
    private int motivosY0() {
       return this.filasY0 + ALTO + 1;
@@ -845,7 +788,7 @@ public class ModeracionScreen extends Screen {
    }
 
    private void renderizarDesplegableMotivos(DrawContext context, int mouseX, int mouseY) {
-      if (!this.motivosAbierto || this.rolActual == null) {
+      if (!this.motivosAbierto) {
          return;
       }
       Config.Motivo[] motivos = this.motivosActuales();
@@ -860,16 +803,14 @@ public class ModeracionScreen extends Screen {
       context.fill(x0, y0, x1, y1, COLOR_DESPLEGABLE_FONDO);
 
       for (int i = 0; i < visibles; ++i) {
-         int idx = this.motivosScroll + i;
-         Config.Motivo motivo = motivos[idx];
+         Config.Motivo motivo = motivos[this.motivosScroll + i];
          int y = y0 + i * 16;
-         boolean encima = mouseX >= x0 && mouseX < x1 && mouseY >= y && mouseY < y + 16;
-         if (encima) {
-            context.fill(x0, y, x1, y + 16, 0x66FFFFFF);
+         if (mouseX >= x0 && mouseX < x1 && mouseY >= y && mouseY < y + 16) {
+            context.fill(x0, y, x1, y + 16, EFECTO_HOVER);
          }
          String texto = motivo.nombre() + "  (" + motivo.tiempo(this.nivelActual) + ")";
          texto = this.textRenderer.trimToWidth(texto, this.panelAncho - 14);
-         context.drawTextWithShadow(this.textRenderer, Text.of(texto), x0 + 4, y + 4, motivo == sel ? COLOR_SELECCION : BLANCO);
+         context.drawTextWithShadow(this.textRenderer, Text.literal(texto), x0 + 4, y + 4, motivo == sel ? COLOR_SELECCION : BLANCO);
       }
 
       if (motivos.length > visibles) {
@@ -891,7 +832,11 @@ public class ModeracionScreen extends Screen {
          this.motivosAbierto = false;
          return true;
       }
-      if (keyCode == 258 && this.campoUsuario != null && this.campoUsuario.visible && this.campoUsuario.isFocused()) {
+      if (keyCode == 256 && this.servidoresAbierto) {
+         this.servidoresAbierto = false;
+         return true;
+      }
+      if (keyCode == 258 && this.campoUsuario != null && this.campoUsuario.isActive()) {
          List<String> coincidencias = this.coincidenciasNombres();
          if (!coincidencias.isEmpty()) {
             this.campoUsuario.setText(coincidencias.get(0));
@@ -903,7 +848,7 @@ public class ModeracionScreen extends Screen {
 
    @Override
    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-      if (this.motivosAbierto && this.rolActual != null) {
+      if (this.motivosAbierto) {
          Config.Motivo[] motivos = this.motivosActuales();
          int visibles = this.motivosVisibles(motivos.length);
          int x0 = this.panelX;
@@ -925,7 +870,25 @@ public class ModeracionScreen extends Screen {
          }
       }
 
-      if (button == 0 && this.campoUsuario != null && this.campoUsuario.visible && this.campoUsuario.isFocused()) {
+      if (this.servidoresAbierto) {
+         List<String> opciones = this.opcionesServidor();
+         int x1 = this.panelX + this.panelAncho;
+         int x0 = x1 - this.servidoresAncho();
+         int y0 = this.servidoresY0(opciones.size());
+         if (button == 0 && mouseX >= x0 && mouseX < x1 && mouseY >= y0) {
+            int indice = (int) ((mouseY - y0) / 14.0);
+            if (indice >= 0 && indice < opciones.size()) {
+               this.servidoresAbierto = false;
+               this.enviar(indice == 0 ? "server" : "server " + opciones.get(indice));
+               return true;
+            }
+         }
+         if (!this.serverBtn.isMouseOver(mouseX, mouseY)) {
+            this.servidoresAbierto = false;
+         }
+      }
+
+      if (button == 0 && this.campoUsuario != null && this.campoUsuario.isActive()) {
          List<String> sugerencias = this.coincidenciasNombres();
          int n = Math.min(sugerencias.size(), 6);
          for (int i = 0; i < n; ++i) {
@@ -942,7 +905,7 @@ public class ModeracionScreen extends Screen {
 
    @Override
    public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
-      if (this.motivosAbierto && this.rolActual != null) {
+      if (this.motivosAbierto) {
          int total = this.motivosActuales().length;
          int visibles = this.motivosVisibles(total);
          this.motivosScroll = Math.max(0, Math.min(total - visibles, this.motivosScroll - (int) Math.signum(amount)));
@@ -958,11 +921,6 @@ public class ModeracionScreen extends Screen {
       return super.mouseScrolled(mouseX, mouseY, amount);
    }
 
-   @Override
-   public boolean shouldPause() {
-      return false;
-   }
-
    // =====================================================================
    // Estado persistente
    // =====================================================================
@@ -973,10 +931,9 @@ public class ModeracionScreen extends Screen {
          try (InputStream in = Files.newInputStream(ARCHIVO_ESTADO)) {
             props.load(in);
          } catch (IOException e) {
-            // Si no se puede leer, se usan valores por defecto
+            // Se usan valores por defecto
          }
       }
-
       this.ultimoUsuario = props.getProperty("ultimoUsuario", "");
       this.ultimaModalidad = props.getProperty("ultimaModalidad", "");
       this.ultimoNickMute = props.getProperty("ultimoNickMute", "");
@@ -984,9 +941,9 @@ public class ModeracionScreen extends Screen {
       this.ultimoNickBan = props.getProperty("ultimoNickBan", "");
       this.ultimoRazonBan = props.getProperty("ultimoRazonBan", "");
       try {
-         this.transparenciaFondo = Math.max(0.15F, Math.min(1.0F, Float.parseFloat(props.getProperty("transparenciaFondo", "0.80"))));
-      } catch (NumberFormatException e) {
-         this.transparenciaFondo = 0.80F;
+         this.pestanaActual = Pestana.valueOf(props.getProperty("ultimaPestana", "MUTES"));
+      } catch (IllegalArgumentException e) {
+         this.pestanaActual = Pestana.MUTES;
       }
    }
 
@@ -998,15 +955,14 @@ public class ModeracionScreen extends Screen {
       props.setProperty("ultimoRazonMute", this.ultimoRazonMute);
       props.setProperty("ultimoNickBan", this.ultimoNickBan);
       props.setProperty("ultimoRazonBan", this.ultimoRazonBan);
-      props.setProperty("transparenciaFondo", String.format(Locale.ROOT, "%.2f", this.transparenciaFondo));
-
+      props.setProperty("ultimaPestana", this.pestanaActual.name());
       try {
          Files.createDirectories(ARCHIVO_ESTADO.getParent());
          try (OutputStream out = Files.newOutputStream(ARCHIVO_ESTADO)) {
             props.store(out, "Estado del panel de moderación Minebosh");
          }
       } catch (IOException e) {
-         // No se pudo guardar; el panel sigue funcionando
+         // El panel sigue funcionando sin guardar
       }
    }
 
@@ -1017,7 +973,7 @@ public class ModeracionScreen extends Screen {
          Files.writeString(ARCHIVO_HISTORIAL, linea + System.lineSeparator(), StandardCharsets.UTF_8,
             StandardOpenOption.CREATE, StandardOpenOption.APPEND);
       } catch (IOException e) {
-         // Si falla el historial, no se interrumpe la acción
+         // Si falla el historial, la acción sigue
       }
    }
 
@@ -1038,22 +994,21 @@ public class ModeracionScreen extends Screen {
 
       for (RegistroModeracion.Entrada entrada : entradas) {
          int color = entrada.tipo() == RegistroModeracion.Tipo.RESPUESTA ? COLOR_REGISTRO_RESPUESTA : COLOR_REGISTRO_ACCION;
-         String textoCompleto = "[" + entrada.hora() + "] " + entrada.texto();
          String comando = entrada.texto();
          boolean esLogs = comando.startsWith("/logs ") || comando.equals("/logs");
          boolean esHist = comando.startsWith("/hist ") || comando.equals("/hist");
          boolean esSancion = comando.toLowerCase(Locale.ROOT).contains("fue baneado por");
 
-         MutableText texto = Text.literal(textoCompleto);
+         MutableText texto = Text.literal("[" + entrada.hora() + "] " + entrada.texto());
          if (esSancion) {
-            texto.setStyle(Style.EMPTY.withBold(true).withColor(Formatting.GOLD));
+            texto.setStyle(Style.EMPTY.withBold(true).withColor(Formatting.RED));
             color = COLOR_SANCION;
          } else if (esLogs) {
+            texto.setStyle(Style.EMPTY.withBold(true).withColor(Formatting.YELLOW));
+            color = Formatting.YELLOW.getColorValue();
+         } else if (esHist) {
             texto.setStyle(Style.EMPTY.withBold(true).withColor(Formatting.RED));
             color = Formatting.RED.getColorValue();
-         } else if (esHist) {
-            texto.setStyle(Style.EMPTY.withBold(true).withColor(Formatting.GOLD));
-            color = Formatting.GOLD.getColorValue();
          }
 
          for (OrderedText linea : this.textRenderer.wrapLines(texto, anchoContenido)) {
@@ -1076,12 +1031,11 @@ public class ModeracionScreen extends Screen {
    }
 
    private void renderizarRegistro(DrawContext context) {
-      int tituloRegistroY = this.registroCajaTopY + 4;
-      context.drawTextWithShadow(this.textRenderer, Text.of("✦ Registro"), this.registroX, tituloRegistroY, DORADO);
+      context.drawTextWithShadow(this.textRenderer, Text.literal("✦ Registro"), this.registroX, this.registroCajaTopY + 4, DORADO);
       this.actualizarCacheRegistro();
 
       if (this.registroLineasCache.isEmpty()) {
-         context.drawTextWithShadow(this.textRenderer, Text.of("Sin actividad todavía."), this.registroX, this.registroContenidoY0 + 2, GRIS_SUAVE);
+         context.drawTextWithShadow(this.textRenderer, Text.literal("Sin actividad todavía."), this.registroX, this.registroContenidoY0 + 2, GRIS_SUAVE);
          return;
       }
 
@@ -1096,74 +1050,47 @@ public class ModeracionScreen extends Screen {
          }
          y += 10;
       }
-
       context.disableScissor();
+
       if (!this.registroAutoScroll) {
-         context.drawTextWithShadow(this.textRenderer, Text.of("▼ hay mensajes nuevos, baja con la rueda"), this.registroX, this.registroContenidoY1 - 9, GRIS_SUAVE);
+         context.drawTextWithShadow(this.textRenderer, Text.literal("▼ hay mensajes nuevos, baja con la rueda"), this.registroX, this.registroContenidoY1 - 9, GRIS_SUAVE);
       }
    }
 
    // =====================================================================
-   // Render principal
+   // Render
    // =====================================================================
 
    @Override
+   public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+      // No llamamos a super: así no se aplica el desenfoque de 1.21.
+      this.dibujarFondo(context);
+   }
+
+   @Override
    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-      if (!Config.licenciaValida()) {
-         MinecraftClient.getInstance().setScreen(null);
-         return;
-      }
+      // En 1.20.1 el fondo no se dibuja solo: lo pintamos antes de los widgets.
+      this.renderBackground(context, mouseX, mouseY, delta);
+      super.render(context, mouseX, mouseY, delta);
 
-      this.renderBackground(context);
-      this.dibujarAmbienteNavidad(context);
-
-      if (this.campoUsuario.visible) {
+      if (this.campoUsuario.isActive()) {
          this.campoUsuario.setSuggestion(this.sugerenciaInline(this.campoUsuario.getText()));
       }
 
-      // Fondo del panel principal y registro con transparencia ajustable
-      context.fill(this.panelX - 12, this.panelTopY, this.panelX + this.panelAncho + 12, this.panelBottomY, conAlfa(0x0F2418, this.transparenciaFondo));
-      context.fill(this.panelX, this.utilidadesLabelY - 2, this.panelX + this.panelAncho, this.utilidadesLabelY - 1, SEPARADOR);
+      // Vista previa del comando
+      Config.Motivo motivoSel = this.motivoSeleccionado();
+      String vista = this.textRenderer.trimToWidth(this.textoVistaPrevia(), this.panelAncho);
+      context.drawCenteredTextWithShadow(this.textRenderer, Text.literal(vista),
+         this.panelX + this.panelAncho / 2, this.comandoY + 2, motivoSel == null ? GRIS_SUAVE : COLOR_SELECCION);
 
-      if (this.mostrarRegistro) {
-         context.fill(this.registroX - 8, this.registroCajaTopY, this.registroX + this.registroAncho + 8, this.registroCajaBottomY, conAlfa(0x3A0D12, this.transparenciaFondo));
-      }
-
-      super.render(context, mouseX, mouseY, delta);
-
-      // Marcos navideños
-      marcoNavidad(context, this.panelX - 12, this.panelTopY, this.panelX + this.panelAncho + 12, this.panelBottomY);
-      if (this.mostrarRegistro) {
-         marcoNavidad(context, this.registroX - 8, this.registroCajaTopY, this.registroX + this.registroAncho + 8, this.registroCajaBottomY);
-      }
-
-      // Título
-      Text titulo = Text.of("✦ " + this.title.getString() + " ✦");
-      int centroTitulo = this.panelX + this.panelAncho / 2;
-      context.drawCenteredTextWithShadow(this.textRenderer, titulo, centroTitulo, this.tituloY - 4, DORADO);
-
-      if (this.rolActual == null) {
-         // Pantalla de bienvenida cuando no se ha seleccionado ningún rol
-         int centroY = this.subTabsY + 55;
-         context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("BIENVENIDO").formatted(Formatting.BOLD), centroTitulo, centroY, DORADO);
-         context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Gracias por Utilizar mi Mod."), centroTitulo, centroY + 18, BLANCO);
-         context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Hecho Por _SrTakituya"), centroTitulo, centroY + 44, COLOR_SELECCION);
-      } else {
-         // Vista previa del comando
-         Config.Motivo motivoSel = this.motivoSeleccionado();
-         String vista = this.textRenderer.trimToWidth(this.textoVistaPrevia(), this.panelAncho);
-         context.drawCenteredTextWithShadow(this.textRenderer, Text.of(vista), centroTitulo, this.comandoY + 2,
-            motivoSel == null ? GRIS_SUAVE : COLOR_SELECCION);
-      }
-
-      // Utilidades y porcentaje de fondo
-      context.drawCenteredTextWithShadow(this.textRenderer, Text.of("✦ Utilidades ✦"), centroTitulo, this.utilidadesLabelY - 9, GRIS_SUAVE);
-      int pct = Math.round(this.transparenciaFondo * 100.0F);
-      context.drawCenteredTextWithShadow(this.textRenderer, Text.of("Fondo: " + pct + "%"), this.panelX + this.panelAncho - 88, this.utilidadesY + 6, GRIS_SUAVE);
+      // Etiqueta de utilidades
+      context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("✦ Utilidades ✦"),
+         this.panelX + this.panelAncho / 2, this.utilidadesLabelY - 9, GRIS_SUAVE);
 
       // Mensaje de estado
       if (!this.mensaje.getString().isEmpty()) {
-         context.drawCenteredTextWithShadow(this.textRenderer, this.mensaje, centroTitulo, this.mensajeY, COLOR_AVISO);
+         context.drawCenteredTextWithShadow(this.textRenderer, this.mensaje,
+            this.panelX + this.panelAncho / 2, this.mensajeY, COLOR_AVISO);
       }
 
       if (this.mostrarRegistro) {
@@ -1172,24 +1099,33 @@ public class ModeracionScreen extends Screen {
 
       this.renderizarSugerencias(context, mouseX, mouseY);
       this.renderizarDesplegableMotivos(context, mouseX, mouseY);
+      this.renderizarDesplegableServidores(context, mouseX, mouseY);
+   }
+
+   private String sugerenciaInline(String texto) {
+      if (texto.isEmpty()) {
+         return "Nombre del usuario";
+      }
+      List<String> coincidencias = this.coincidenciasNombres();
+      return !coincidencias.isEmpty() ? coincidencias.get(0).substring(texto.length()) : "";
    }
 
    // =====================================================================
-   // Tipos internos
+   // Botón con estilo navideño
    // =====================================================================
 
    private static final class BotonNaranja extends ButtonWidget {
       private boolean seleccionado = false;
 
-      private BotonNaranja(int x, int y, int ancho, int alto, Text texto, ButtonWidget.PressAction accion) {
-         super(x, y, ancho, alto, texto, accion, DEFAULT_NARRATION_SUPPLIER);
+      private BotonNaranja(int x, int y, int ancho, int alto, Text texto, PressAction accion) {
+         super(x, y, ancho, alto, texto, accion, ButtonWidget.DEFAULT_NARRATION_SUPPLIER);
       }
 
       void setSeleccionado(boolean valor) {
          this.seleccionado = valor;
       }
 
-      static Constructor nuevo(Text texto, ButtonWidget.PressAction accion) {
+      static Constructor nuevo(Text texto, PressAction accion) {
          return new Constructor(texto, accion);
       }
 
@@ -1212,39 +1148,40 @@ public class ModeracionScreen extends Screen {
 
          context.fill(x, y, x + w, y + h, borde);
          context.fill(x + 1, y + 1, x + w - 1, y + h - 1, fondo);
-         context.fill(x + 1, y + 1, x + w - 1, y + 2, 0x66FFFFFF);
+         context.fill(x + 1, y + 1, x + w - 1, y + 2, EFECTO_HOVER);
 
          TextRenderer tr = MinecraftClient.getInstance().textRenderer;
          OrderedText texto = this.getMessage().asOrderedText();
          int anchoTexto = tr.getWidth(texto);
          float escala = anchoTexto > w - 6 ? (float) (w - 6) / (float) anchoTexto : 1.0F;
-         float anchoFinal = (float) anchoTexto * escala;
-         float tx = (float) x + ((float) w - anchoFinal) / 2.0F;
-         float ty = (float) y + ((float) h - 8.0F * escala) / 2.0F;
+         float anchoFinal = anchoTexto * escala;
+         float tx = x + (w - anchoFinal) / 2.0F;
+         float ty = y + (h - 8.0F * escala) / 2.0F;
 
-         context.getMatrices().push();
-         context.getMatrices().translate(tx, ty, 0.0F);
-         context.getMatrices().scale(escala, escala, 1.0F);
+         MatrixStack matrices = context.getMatrices();
+         matrices.push();
+         matrices.translate(tx, ty, 0.0F);
+         matrices.scale(escala, escala, 1.0F);
          for (int dx = -1; dx <= 1; ++dx) {
             for (int dy = -1; dy <= 1; ++dy) {
                if (dx != 0 || dy != 0) {
-                  context.drawText(tr, texto, dx, dy, -1, false);
+                  context.drawText(tr, texto, dx, dy, 0xFFFFFFFF, false);
                }
             }
          }
-         context.drawText(tr, texto, 0, 0, -16777216, false);
-         context.getMatrices().pop();
+         context.drawText(tr, texto, 0, 0, 0xFF000000, false);
+         matrices.pop();
       }
 
       static final class Constructor {
          private final Text texto;
-         private final ButtonWidget.PressAction accion;
+         private final PressAction accion;
          private int x;
          private int y;
          private int ancho = 150;
          private int alto = 20;
 
-         private Constructor(Text texto, ButtonWidget.PressAction accion) {
+         private Constructor(Text texto, PressAction accion) {
             this.texto = texto;
             this.accion = accion;
          }
@@ -1263,11 +1200,16 @@ public class ModeracionScreen extends Screen {
       }
    }
 
-   private static enum Rol {
-      HELPER,
+   private enum Pestana {
+      MUTES,
+      BANEOS,
       TMOD,
       MOD
    }
+
+   // =====================================================================
+   // Registro global de comandos y mensajes
+   // =====================================================================
 
    private static final class RegistroModeracion {
       private static final int MAX_ENTRADAS = 400;
@@ -1280,7 +1222,7 @@ public class ModeracionScreen extends Screen {
             return;
          }
          registrado = true;
-         ClientSendMessageEvents.COMMAND.register((comando) -> {
+         ClientSendMessageEvents.COMMAND.register(comando -> {
             if (comando != null && !comando.isBlank()) {
                agregar(Tipo.ACCION, "/" + comando);
             }
@@ -1317,12 +1259,12 @@ public class ModeracionScreen extends Screen {
          }
       }
 
-      private static enum Tipo {
+      private enum Tipo {
          ACCION,
          RESPUESTA
       }
 
-      private static record Entrada(String hora, Tipo tipo, String texto) {
+      private record Entrada(String hora, Tipo tipo, String texto) {
       }
    }
 }
