@@ -18,7 +18,6 @@ import java.util.Properties;
 import java.util.Random;
 import java.util.function.IntUnaryOperator;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -1201,15 +1200,10 @@ public class ModeracionScreen extends Screen {
             return;
          }
          registrado = true;
-         ClientSendMessageEvents.COMMAND.register(comando -> {
-            if (comando != null && !comando.isBlank()) {
-               agregar(Tipo.ACCION, "/" + comando);
-            }
-         });
          ClientReceiveMessageEvents.GAME.register((mensaje, overlay) -> {
             if (!overlay && mensaje != null) {
                String texto = mensaje.getString();
-               if (texto != null && !texto.isBlank()) {
+               if (texto != null && !texto.isBlank() && texto.toUpperCase(Locale.ROOT).contains("CONSOLA")) {
                   agregar(Tipo.RESPUESTA, texto);
                }
             }
