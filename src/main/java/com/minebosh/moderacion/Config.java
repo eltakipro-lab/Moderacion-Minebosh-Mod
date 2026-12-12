@@ -1,6 +1,3 @@
-Aquí tienes tu `Config.java` completo con los 5 motivos de **Mute** actualizados:
-
-```java
 package com.minebosh.moderacion;
 
 import java.security.MessageDigest;
@@ -15,7 +12,7 @@ public class Config {
    private static final int CLAVE_ITERACIONES = 200000;
    public static boolean desbloqueado = false;
 
-   // ===== HELPER / T-MOD / MOD (Mutes) =====
+   // ===== HELPER: mutes (también usados por T-Mod y Mod) =====
    public static final Motivo[] MOTIVOS_MUTE = new Motivo[]{
       new Motivo("Flood/Spam", "10m", "30m", "1h"),
       new Motivo("Insultos al servidor/Insultos al Staff", "1h", "6h", "1d"),
@@ -24,33 +21,28 @@ public class Config {
       new Motivo("Toxicidad / Insultos", "15m", "1h", "6h")
    };
 
+   // ===== HELPER: bans =====
    public static final Motivo[] MOTIVOS_BAN = new Motivo[]{
       new Motivo("Bug Abuse", "3d", "7d", "14d"),
-      new Motivo("Alianza con Hacker", "3d", "5d", "7d"),
-      new Motivo("Mentir al Staff", "7d", "14d", "30d"),
-      new Motivo("Cheating Blatant", "30d", "30d", "30d"),
-      new Motivo("Estafa", "20d", "20d", "20d"),
-      new Motivo("Advertising", "30d", "30d", "30d")
+      new Motivo("Alianza con Hacker", "3d", "5d", "7d")
    };
 
-   // ===== T-MOD =====
+   // ===== T-MOD: bans =====
    public static final Motivo[] MOTIVOS_TMOD_BAN = new Motivo[]{
       new Motivo("Mentir al Staff", "7d", "14d", "30d"),
       new Motivo("Cheating Blatant", "30d", "30d", "30d"),
       new Motivo("Advertising", "30d", "30d", "30d")
    };
 
-   // ===== MOD =====
-   // Mutes: los mismos que Helper
+   // ===== MOD: bans (mutes usan MOTIVOS_MUTE) =====
    public static final Motivo[] MOTIVOS_MOD_BAN = new Motivo[]{
-      new Motivo("Bug Abuse", "3d", "7d", "14d"),
-      new Motivo("Alianza con Hacker", "3d", "5d", "7d"),
       new Motivo("Mentir al Staff", "7d", "14d", "30d"),
       new Motivo("Cheating Blatant", "30d", "30d", "30d"),
-      new Motivo("Estafa", "20d", "20d", "20d"),
       new Motivo("Advertising", "30d", "30d", "30d"),
+      new Motivo("Ban Evading", "custom", "custom", "custom"),
       new Motivo("Tpa Kill", "3d", "7d", "14d"),
-      new Motivo("Truce", "1d", "3d", "7d")
+      new Motivo("Truce", "1d", "3d", "7d"),
+      new Motivo("Estafa", "20d", "20d", "20d")
    };
 
    public static boolean licenciaValida() {
@@ -101,4 +93,3 @@ public class Config {
       }
    }
 }
-```
