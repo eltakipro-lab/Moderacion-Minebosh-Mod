@@ -93,8 +93,10 @@ public class ModeracionScreen extends Screen {
 
    private TextFieldWidget campoUsuario;
    private TextFieldWidget campoModalidad;
+   private TextFieldWidget campoTiempoCustom;
    private String ultimoUsuario = "";
    private String ultimaModalidad = "";
+   private String ultimoTiempoCustom = "";
    private String ultimoNickMute = "";
    private String ultimoRazonMute = "";
    private String ultimoNickBan = "";
@@ -358,6 +360,14 @@ public class ModeracionScreen extends Screen {
       this.nivelBtn = registrar(BotonNaranja.nuevo(Text.literal("Nivel: #" + this.nivelActual), b -> this.cambiarNivel())
          .dimensions(this.panelX, this.ejecutarY, 100, ALTO).build());
 
+      this.campoTiempoCustom = registrar(new TextFieldWidget(this.textRenderer, this.panelX, this.ejecutarY, 100, ALTO, Text.literal("Tiempo")));
+      this.campoTiempoCustom.setMaxLength(20);
+      this.campoTiempoCustom.setText(this.ultimoTiempoCustom);
+      this.campoTiempoCustom.setChangedListener(texto -> {
+         this.ultimoTiempoCustom = texto;
+         this.guardarEstado();
+      });
+
       int anchoIp = 110;
       this.ejecutarBtn = registrar(BotonNaranja.nuevo(Text.literal("Banear"), b -> this.ejecutarSeleccion())
          .dimensions(this.panelX + 104, this.ejecutarY, this.panelAncho - 104 - anchoIp - 4, ALTO).build());
@@ -476,10 +486,16 @@ public class ModeracionScreen extends Screen {
          || this.pestanaActual == Pestana.TMOD || this.pestanaActual == Pestana.MOD);
    }
 
+   private boolean esTiempoCustom() {
+      Config.Motivo sel = this.motivoSeleccionado();
+      return sel != null && "custom".equalsIgnoreCase(sel.tiempo(this.nivelActual));
+   }
+
    private void aplicarVisibilidad() {
       boolean hayRol = this.rolActual != Rol.NINGUNO;
       boolean conTipo = this.pestanaActual == Pestana.BANEOS
          || this.pestanaActual == Pestana.TMOD || this.pestanaActual == Pestana.MOD;
+      boolean esCustom = this.esTiempoCustom();
 
       for (ClickableWidget w : this.controles) {
          w.visible = hayRol;
@@ -487,6 +503,8 @@ public class ModeracionScreen extends Screen {
       this.tabMutesBtn.visible = hayRol;
       this.tabBaneosBtn.visible = hayRol;
       this.ipBtn.visible = hayRol && conTipo;
+      this.nivelBtn.visible = hayRol && !esCustom;
+      this.campoTiempoCustom.visible = hayRol && esCustom;
    }
 
    // =====================================================================
@@ -570,6 +588,7 @@ public class ModeracionScreen extends Screen {
       this.motivosAbierto = false;
       this.actualizarEtiquetasSancion();
       this.construirFilas();
+      this.aplicarVisibilidad();
    }
 
    private void construirFilas() {
@@ -583,6 +602,18 @@ public class ModeracionScreen extends Screen {
       this.nivelActual = this.nivelActual % 3 + 1;
       this.nivelBtn.setMessage(Text.literal("Nivel: #" + this.nivelActual));
       this.construirFilas();
+      this.aplicarVisibilidad();
+   }
+
+   private String comandoConTiempoCustom(String comando) {
+      if (!this.esTiempoCustom()) {
+         return comando;
+      }
+      String tiempo = this.campoTiempoCustom.getText().trim();
+      if (tiempo.isEmpty()) {
+         tiempo = "<tiempo>";
+      }
+      return comando.replaceFirst(" custom ", " " + tiempo + " ");
    }
 
    private String textoVistaPrevia() {
@@ -594,9 +625,10 @@ public class ModeracionScreen extends Screen {
       if (usuario.isEmpty()) {
          usuario = "<usuario>";
       }
-      return this.esMuteSeleccion(motivo)
+      String cmd = this.esMuteSeleccion(motivo)
          ? Config.comandoMute(usuario, motivo, this.nivelActual)
          : Config.comandoBan(usuario, motivo, this.nivelActual, this.porIpActual());
+      return this.comandoConTiempoCustom(cmd);
    }
 
    // =====================================================================
@@ -621,6 +653,8 @@ public class ModeracionScreen extends Screen {
       Config.Motivo motivo = this.motivoSeleccionado();
       if (motivo == null) {
          this.avisar("Elige primero una razón.");
+      } else if (this.esTiempoCustom() && this.campoTiempoCustom.getText().trim().isEmpty()) {
+         this.avisar("Escribe primero el tiempo.");
       } else if (this.usuarioActual() != null) {
          this.ejecutarAccion(motivo, this.nivelActual);
          this.mensaje = Text.empty();
@@ -637,12 +671,12 @@ public class ModeracionScreen extends Screen {
          this.ultimoNickMute = usuario;
          this.ultimoRazonMute = razon;
          this.guardarEstado();
-         this.enviar(Config.comandoMute(usuario, motivo, nivel));
+         this.enviar(this.comandoConTiempoCustom(Config.comandoMute(usuario, motivo, nivel)));
       } else {
          this.ultimoNickBan = usuario;
          this.ultimoRazonBan = razon;
          this.guardarEstado();
-         this.enviar(Config.comandoBan(usuario, motivo, nivel, this.porIpActual()));
+         this.enviar(this.comandoConTiempoCustom(Config.comandoBan(usuario, motivo, nivel, this.porIpActual())));
       }
    }
 
@@ -906,6 +940,7 @@ public class ModeracionScreen extends Screen {
       }
       this.ultimoUsuario = props.getProperty("ultimoUsuario", "");
       this.ultimaModalidad = props.getProperty("ultimaModalidad", "");
+      this.ultimoTiempoCustom = props.getProperty("ultimoTiempoCustom", "");
       this.ultimoNickMute = props.getProperty("ultimoNickMute", "");
       this.ultimoRazonMute = props.getProperty("ultimoRazonMute", "");
       this.ultimoNickBan = props.getProperty("ultimoNickBan", "");
@@ -933,6 +968,7 @@ public class ModeracionScreen extends Screen {
       Properties props = new Properties();
       props.setProperty("ultimoUsuario", this.ultimoUsuario);
       props.setProperty("ultimaModalidad", this.ultimaModalidad);
+      props.setProperty("ultimoTiempoCustom", this.ultimoTiempoCustom);
       props.setProperty("ultimoNickMute", this.ultimoNickMute);
       props.setProperty("ultimoRazonMute", this.ultimoRazonMute);
       props.setProperty("ultimoNickBan", this.ultimoNickBan);
@@ -1061,6 +1097,7 @@ public class ModeracionScreen extends Screen {
       // Texto de ayuda solo cuando el campo está vacío
       this.campoUsuario.setSuggestion(this.campoUsuario.getText().isEmpty() ? "Nombre del usuario" : "");
       this.campoModalidad.setSuggestion(this.campoModalidad.getText().isEmpty() ? "Modalidad" : "");
+      this.campoTiempoCustom.setSuggestion(this.campoTiempoCustom.getText().isEmpty() ? "Tiempo (ej: 30d)" : "");
 
       if (this.rolActual == Rol.NINGUNO) {
          int cx = this.panelX + this.panelAncho / 2;
