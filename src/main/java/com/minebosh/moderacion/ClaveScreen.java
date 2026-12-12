@@ -141,7 +141,7 @@ public class ClaveScreen extends Screen {
       }
    }
 
-   /** Dibuja un texto escalado, con contorno oscuro para que se lea mejor sobre el panel. */
+   /** Texto escalado con contorno oscuro para que se lea mejor sobre el panel. */
    private void dibujarTextoGrande(DrawContext context, Text texto, int cx, int y, float escala, int color) {
       TextRenderer tr = this.textRenderer;
       float ancho = tr.getWidth(texto) * escala;
@@ -178,6 +178,32 @@ public class ClaveScreen extends Screen {
       marcoNavidad(context, this.panelX, this.panelY, PANEL_ANCHO, PANEL_ALTO, 2);
       marco(context, this.panelX + 5, this.panelY + 5, PANEL_ANCHO - 10, PANEL_ALTO - 10, 1, mezclar(ROJO_OSCURO, DORADO, pulso));
 
-      // Título grande en dorado, con adornos a los lados
       dibujarTextoGrande(context,
-         Text.literal("PANEL DE MODERACIÓN").formatted(Format
+         Text.literal("PANEL DE MODERACIÓN").formatted(Formatting.BOLD), cx, this.panelY + 10, 1.5F, DORADO);
+      context.drawCenteredTextWithShadow(this.textRenderer,
+         Text.literal("✦  ✦  ✦").formatted(Formatting.GOLD), cx, this.panelY + 32, DORADO);
+
+      context.drawCenteredTextWithShadow(this.textRenderer,
+         Text.literal("- Solo para el staff -"), cx, this.panelY + 44, 0xFFFF9999);
+      context.drawCenteredTextWithShadow(this.textRenderer,
+         Text.literal("Introduce la clave"), cx, this.panelY + 52, BLANCO);
+
+      if (restanteMs > 0L) {
+         long seg = (restanteMs + 999L) / 1000L;
+         String tiempo = String.format("%d:%02d", seg / 60L, seg % 60L);
+         context.drawCenteredTextWithShadow(this.textRenderer,
+            Text.literal("Demasiados intentos. Espera " + tiempo), cx, this.panelY + 118, ROJO_ERROR);
+      } else if (this.error) {
+         int quedan = MAX_INTENTOS - intentosFallidos;
+         context.drawCenteredTextWithShadow(this.textRenderer,
+            Text.literal("Clave incorrecta (intentos restantes: " + quedan + ")"), cx, this.panelY + 118, ROJO_ERROR);
+      }
+   }
+
+   @Override
+   public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+      // En 1.20.1 el fondo no se dibuja solo: lo pintamos antes de los widgets.
+      this.renderBackground(context, mouseX, mouseY, delta);
+      super.render(context, mouseX, mouseY, delta);
+   }
+}
