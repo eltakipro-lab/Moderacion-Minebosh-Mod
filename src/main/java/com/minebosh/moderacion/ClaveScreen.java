@@ -1,9 +1,11 @@
 package com.minebosh.moderacion;
 
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -22,6 +24,7 @@ public class ClaveScreen extends Screen {
    private static final int BLANCO = 0xFFFFFFFF;
    private static final int FONDO_PANEL = 0xEE0F2418;
    private static final int ROJO_ERROR = 0xFFFF6B6B;
+   private static final int CONTORNO_TITULO = 0xFF3A0D12;
 
    private static final int PANEL_ANCHO = 260;
    private static final int PANEL_ALTO = 140;
@@ -138,6 +141,29 @@ public class ClaveScreen extends Screen {
       }
    }
 
+   /** Dibuja un texto escalado, con contorno oscuro para que se lea mejor sobre el panel. */
+   private void dibujarTextoGrande(DrawContext context, Text texto, int cx, int y, float escala, int color) {
+      TextRenderer tr = this.textRenderer;
+      float ancho = tr.getWidth(texto) * escala;
+      float x = cx - ancho / 2.0F;
+
+      MatrixStack matrices = context.getMatrices();
+      matrices.push();
+      matrices.translate(x, y, 0.0F);
+      matrices.scale(escala, escala, 1.0F);
+
+      for (int dx = -1; dx <= 1; ++dx) {
+         for (int dy = -1; dy <= 1; ++dy) {
+            if (dx != 0 || dy != 0) {
+               context.drawText(tr, texto, dx, dy, CONTORNO_TITULO, false);
+            }
+         }
+      }
+      context.drawText(tr, texto, 0, 0, color, false);
+
+      matrices.pop();
+   }
+
    @Override
    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
       // No llamamos a super: así no se aplica el desenfoque de 1.21.
@@ -152,12 +178,16 @@ public class ClaveScreen extends Screen {
       marcoNavidad(context, this.panelX, this.panelY, PANEL_ANCHO, PANEL_ALTO, 2);
       marco(context, this.panelX + 5, this.panelY + 5, PANEL_ANCHO - 10, PANEL_ALTO - 10, 1, mezclar(ROJO_OSCURO, DORADO, pulso));
 
+      // Título grande en dorado, con adornos a los lados
+      dibujarTextoGrande(context,
+         Text.literal("PANEL DE MODERACIÓN").formatted(Formatting.BOLD), cx, this.panelY + 10, 1.5F, DORADO);
       context.drawCenteredTextWithShadow(this.textRenderer,
-         Text.literal("✦ PANEL DE MODERACIÓN ✦").formatted(Formatting.BOLD), cx, this.panelY + 16, DORADO);
+         Text.literal("✦  ✦  ✦").formatted(Formatting.GOLD), cx, this.panelY + 32, DORADO);
+
       context.drawCenteredTextWithShadow(this.textRenderer,
-         Text.literal("- Solo para el staff -"), cx, this.panelY + 30, 0xFFFF9999);
+         Text.literal("- Solo para el staff -"), cx, this.panelY + 44, 0xFFFF9999);
       context.drawCenteredTextWithShadow(this.textRenderer,
-         Text.literal("Introduce la clave"), cx, this.panelY + 48, BLANCO);
+         Text.literal("Introduce la clave"), cx, this.panelY + 52, BLANCO);
 
       if (restanteMs > 0L) {
          long seg = (restanteMs + 999L) / 1000L;
@@ -166,15 +196,3 @@ public class ClaveScreen extends Screen {
             Text.literal("Demasiados intentos. Espera " + tiempo), cx, this.panelY + 118, ROJO_ERROR);
       } else if (this.error) {
          int quedan = MAX_INTENTOS - intentosFallidos;
-         context.drawCenteredTextWithShadow(this.textRenderer,
-            Text.literal("Clave incorrecta (intentos restantes: " + quedan + ")"), cx, this.panelY + 118, ROJO_ERROR);
-      }
-   }
-
-   @Override
-   public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-      // En 1.20.1 el fondo no se dibuja solo: lo pintamos antes de los widgets.
-      this.renderBackground(context, mouseX, mouseY, delta);
-      super.render(context, mouseX, mouseY, delta);
-   }
-}
