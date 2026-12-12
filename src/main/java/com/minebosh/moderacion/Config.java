@@ -14,11 +14,12 @@ public class Config {
 
    // ===== HELPER: mutes (también usados por T-Mod y Mod) =====
    public static final Motivo[] MOTIVOS_MUTE = new Motivo[]{
-      new Motivo("Flood/Spam", "10m", "30m", "1h"),
-      new Motivo("Insultos al servidor/Insultos al Staff", "1h", "6h", "1d"),
+      new Motivo("Spam", "10m", "30m", "1h"),
+      new Motivo("Flood", "10m", "30m", "1h"),
+      new Motivo("Insultos al servidor", "1h", "6h", "1d"),
+      new Motivo("Insultos al Staff", "1h", "6h", "1d"),
       new Motivo("Links Inapropiados", "3h", "1d", "3d"),
-      new Motivo("Mal uso de helpop", "20m", "40m", "1h"),
-      new Motivo("Insultos al servidor/Insultos al Staff", "15m", "1h", "6h")
+      new Motivo("Mentir al Staff", "15m", "1h", "6h")
    };
 
    // ===== HELPER: bans =====
