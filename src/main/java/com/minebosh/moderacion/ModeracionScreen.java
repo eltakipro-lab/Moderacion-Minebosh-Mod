@@ -87,7 +87,7 @@ public class ModeracionScreen extends Screen {
    private Rol rolActual = Rol.NINGUNO;
    private Pestana pestanaActual = Pestana.MUTES;
    private int nivelActual = 1;
-   private boolean usarIp = false;   // Baneos y T-Mod: /ban o /ipban
+   private boolean usarIp = false;   // Baneos, T-Mod y Mod: /ban o /ipban
    private int nivelOpacidad = 0;    // índice en NIVELES_OPACIDAD
 
    private final List<ClickableWidget> controles = new ArrayList<>();
@@ -300,13 +300,20 @@ public class ModeracionScreen extends Screen {
       this.addDrawableChild(this.btnTMod);
       this.addDrawableChild(this.btnMod);
 
-      // ----- Pestañas pequeñas (HELPER y T-MOD) -----
+      // ----- Pestañas pequeñas (HELPER, T-MOD y MOD) -----
       this.tabsY = this.rolesY + ALTO + 6;
       int mitad = (this.panelAncho - 4) / 2;
       this.tabMutesBtn = registrar(BotonNaranja.nuevo(Text.literal("Mutes"), b -> this.cambiarPestana(Pestana.MUTES))
          .dimensions(this.panelX, this.tabsY, mitad, ALTO).build());
-      this.tabBaneosBtn = registrar(BotonNaranja.nuevo(Text.literal("Baneos"),
-            b -> this.cambiarPestana(this.rolActual == Rol.TMOD ? Pestana.TMOD : Pestana.BANEOS))
+      this.tabBaneosBtn = registrar(BotonNaranja.nuevo(Text.literal("Baneos"), b -> {
+            if (this.rolActual == Rol.TMOD) {
+               this.cambiarPestana(Pestana.TMOD);
+            } else if (this.rolActual == Rol.MOD) {
+               this.cambiarPestana(Pestana.MOD);
+            } else {
+               this.cambiarPestana(Pestana.BANEOS);
+            }
+         })
          .dimensions(this.panelX + mitad + 4, this.tabsY, this.panelAncho - mitad - 4, ALTO).build());
 
       // ----- Fila de usuario, modalidad e historial -----
@@ -443,7 +450,9 @@ public class ModeracionScreen extends Screen {
             }
             break;
          case MOD:
-            this.pestanaActual = Pestana.MOD;
+            if (this.pestanaActual != Pestana.MUTES && this.pestanaActual != Pestana.MOD) {
+               this.pestanaActual = Pestana.MUTES;
+            }
             break;
          default:
             break;
@@ -464,19 +473,20 @@ public class ModeracionScreen extends Screen {
 
    private void actualizarPestanasBotones() {
       this.tabMutesBtn.setSeleccionado(this.pestanaActual == Pestana.MUTES);
-      this.tabBaneosBtn.setSeleccionado(this.pestanaActual == Pestana.BANEOS || this.pestanaActual == Pestana.TMOD);
+      this.tabBaneosBtn.setSeleccionado(this.pestanaActual == Pestana.BANEOS
+         || this.pestanaActual == Pestana.TMOD || this.pestanaActual == Pestana.MOD);
    }
 
    private void aplicarVisibilidad() {
       boolean hayRol = this.rolActual != Rol.NINGUNO;
-      boolean conPestanas = this.rolActual == Rol.HELPER || this.rolActual == Rol.TMOD;
-      boolean conTipo = this.pestanaActual == Pestana.BANEOS || this.pestanaActual == Pestana.TMOD;
+      boolean conTipo = this.pestanaActual == Pestana.BANEOS
+         || this.pestanaActual == Pestana.TMOD || this.pestanaActual == Pestana.MOD;
 
       for (ClickableWidget w : this.controles) {
          w.visible = hayRol;
       }
-      this.tabMutesBtn.visible = conPestanas;
-      this.tabBaneosBtn.visible = conPestanas;
+      this.tabMutesBtn.visible = hayRol;
+      this.tabBaneosBtn.visible = hayRol;
       this.ipBtn.visible = hayRol && conTipo;
    }
 
@@ -497,27 +507,9 @@ public class ModeracionScreen extends Screen {
       }
    }
 
-   private boolean esMuteMod(Config.Motivo motivo) {
-      if (motivo == null) {
-         return false;
-      }
-      for (Config.Motivo m : Config.MOTIVOS_MUTE) {
-         if (m == motivo) {
-            return true;
-         }
-      }
-      return false;
-   }
-
    /** Indica si el motivo dado se ejecuta como mute en la pestaña actual. */
    private boolean esMuteSeleccion(Config.Motivo motivo) {
-      if (this.pestanaActual == Pestana.MUTES) {
-         return true;
-      }
-      if (this.pestanaActual == Pestana.MOD) {
-         return this.esMuteMod(motivo);
-      }
-      return false;
+      return this.pestanaActual == Pestana.MUTES;
    }
 
    private boolean esMuteActual() {
@@ -525,7 +517,8 @@ public class ModeracionScreen extends Screen {
    }
 
    private boolean porIpActual() {
-      return this.usarIp && (this.pestanaActual == Pestana.BANEOS || this.pestanaActual == Pestana.TMOD);
+      return this.usarIp && (this.pestanaActual == Pestana.BANEOS
+         || this.pestanaActual == Pestana.TMOD || this.pestanaActual == Pestana.MOD);
    }
 
    private String textoTipoBan() {
@@ -533,7 +526,8 @@ public class ModeracionScreen extends Screen {
    }
 
    private void alternarTipo() {
-      if (this.pestanaActual == Pestana.BANEOS || this.pestanaActual == Pestana.TMOD) {
+      if (this.pestanaActual == Pestana.BANEOS
+            || this.pestanaActual == Pestana.TMOD || this.pestanaActual == Pestana.MOD) {
          this.usarIp = !this.usarIp;
       }
       this.actualizarEtiquetasSancion();
@@ -550,7 +544,7 @@ public class ModeracionScreen extends Screen {
          case MUTES: return Config.MOTIVOS_MUTE;
          case BANEOS: return Config.MOTIVOS_BAN;
          case TMOD: return Config.MOTIVOS_TMOD_BAN;
-         case MOD: return Config.MOTIVOS_MOD_COMPLETO;
+         case MOD: return Config.MOTIVOS_MOD_BAN;
          default: return Config.MOTIVOS_MUTE;
       }
    }
