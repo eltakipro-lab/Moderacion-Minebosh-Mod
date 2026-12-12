@@ -165,8 +165,8 @@ public class ClaveScreen extends Screen {
    }
 
    @Override
-   public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-      // No llamamos a super: así no se aplica el desenfoque de 1.21.
+   public void renderBackground(DrawContext context) {
+      // Sustituye el fondo por defecto de Screen, así no aparece el desenfoque.
       this.actualizarBloqueo();
       int cx = this.width / 2;
 
@@ -202,8 +202,8 @@ public class ClaveScreen extends Screen {
 
    @Override
    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-      // En 1.20.1 el fondo no se dibuja solo: lo pintamos antes de los widgets.
-      this.renderBackground(context, mouseX, mouseY, delta);
+      // En 1.20.1 el fondo se pinta llamando a renderBackground antes de los widgets.
+      this.renderBackground(context);
       super.render(context, mouseX, mouseY, delta);
    }
 }
