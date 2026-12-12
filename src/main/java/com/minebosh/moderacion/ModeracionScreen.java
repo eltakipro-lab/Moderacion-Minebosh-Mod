@@ -532,6 +532,7 @@ public class ModeracionScreen extends Screen {
       }
       this.actualizarEtiquetasSancion();
       this.construirFilas();
+      this.guardarEstado();
    }
 
    private void actualizarEtiquetasSancion() {
@@ -911,6 +912,11 @@ public class ModeracionScreen extends Screen {
       this.ultimoNickBan = props.getProperty("ultimoNickBan", "");
       this.ultimoRazonBan = props.getProperty("ultimoRazonBan", "");
       try {
+         this.rolActual = Rol.valueOf(props.getProperty("ultimoRol", "NINGUNO"));
+      } catch (IllegalArgumentException e) {
+         this.rolActual = Rol.NINGUNO;
+      }
+      try {
          this.pestanaActual = Pestana.valueOf(props.getProperty("ultimaPestana", "MUTES"));
       } catch (IllegalArgumentException e) {
          this.pestanaActual = Pestana.MUTES;
@@ -921,6 +927,7 @@ public class ModeracionScreen extends Screen {
       } catch (NumberFormatException e) {
          this.nivelOpacidad = 0;
       }
+      this.usarIp = Boolean.parseBoolean(props.getProperty("usarIp", "false"));
    }
 
    private void guardarEstado() {
@@ -931,8 +938,10 @@ public class ModeracionScreen extends Screen {
       props.setProperty("ultimoRazonMute", this.ultimoRazonMute);
       props.setProperty("ultimoNickBan", this.ultimoNickBan);
       props.setProperty("ultimoRazonBan", this.ultimoRazonBan);
+      props.setProperty("ultimoRol", this.rolActual.name());
       props.setProperty("ultimaPestana", this.pestanaActual.name());
       props.setProperty("nivelOpacidad", String.valueOf(this.nivelOpacidad));
+      props.setProperty("usarIp", String.valueOf(this.usarIp));
       try {
          Files.createDirectories(ARCHIVO_ESTADO.getParent());
          try (OutputStream out = Files.newOutputStream(ARCHIVO_ESTADO)) {
