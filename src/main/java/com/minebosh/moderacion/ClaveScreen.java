@@ -180,19 +180,4 @@ public class ClaveScreen extends Screen {
 
       // Título grande en dorado, con adornos a los lados
       dibujarTextoGrande(context,
-         Text.literal("PANEL DE MODERACIÓN").formatted(Formatting.BOLD), cx, this.panelY + 10, 1.5F, DORADO);
-      context.drawCenteredTextWithShadow(this.textRenderer,
-         Text.literal("✦  ✦  ✦").formatted(Formatting.GOLD), cx, this.panelY + 32, DORADO);
-
-      context.drawCenteredTextWithShadow(this.textRenderer,
-         Text.literal("- Solo para el staff -"), cx, this.panelY + 44, 0xFFFF9999);
-      context.drawCenteredTextWithShadow(this.textRenderer,
-         Text.literal("Introduce la clave"), cx, this.panelY + 52, BLANCO);
-
-      if (restanteMs > 0L) {
-         long seg = (restanteMs + 999L) / 1000L;
-         String tiempo = String.format("%d:%02d", seg / 60L, seg % 60L);
-         context.drawCenteredTextWithShadow(this.textRenderer,
-            Text.literal("Demasiados intentos. Espera " + tiempo), cx, this.panelY + 118, ROJO_ERROR);
-      } else if (this.error) {
-         int quedan = MAX_INTENTOS - intentosFallidos;
+         Text.literal("PANEL DE MODERACIÓN").formatted(Format
