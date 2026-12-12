@@ -1062,15 +1062,15 @@ public class ModeracionScreen extends Screen {
    // =====================================================================
 
    @Override
-   public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-      // No llamamos a super: así no se aplica el desenfoque de 1.21.
+   public void renderBackground(DrawContext context) {
+      // Sustituye el fondo por defecto de Screen, así no aparece el desenfoque.
       this.dibujarFondo(context);
    }
 
    @Override
    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-      // En 1.20.1 el fondo no se dibuja solo: lo pintamos antes de los widgets.
-      this.renderBackground(context, mouseX, mouseY, delta);
+      // En 1.20.1 el fondo se pinta llamando a renderBackground antes de los widgets.
+      this.renderBackground(context);
       super.render(context, mouseX, mouseY, delta);
 
       if (this.campoUsuario.isActive()) {
@@ -1100,14 +1100,6 @@ public class ModeracionScreen extends Screen {
       this.renderizarSugerencias(context, mouseX, mouseY);
       this.renderizarDesplegableMotivos(context, mouseX, mouseY);
       this.renderizarDesplegableServidores(context, mouseX, mouseY);
-   }
-
-   private String sugerenciaInline(String texto) {
-      if (texto.isEmpty()) {
-         return "Nombre del usuario";
-      }
-      List<String> coincidencias = this.coincidenciasNombres();
-      return !coincidencias.isEmpty() ? coincidencias.get(0).substring(texto.length()) : "";
    }
 
    // =====================================================================
