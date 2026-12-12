@@ -170,9 +170,6 @@ public class ClaveScreen extends Screen {
       this.actualizarBloqueo();
       int cx = this.width / 2;
 
-      context.fill(0, 0, this.width, this.height, 0xFF0B2A1A);
-      context.fill(0, this.height / 2, this.width, this.height, 0xFF3A0D12);
-
       float pulso = (float) ((Math.sin(System.currentTimeMillis() / 450.0) + 1.0) / 2.0);
       context.fill(this.panelX, this.panelY, this.panelX + PANEL_ANCHO, this.panelY + PANEL_ALTO, FONDO_PANEL);
       marcoNavidad(context, this.panelX, this.panelY, PANEL_ANCHO, PANEL_ALTO, 2);
