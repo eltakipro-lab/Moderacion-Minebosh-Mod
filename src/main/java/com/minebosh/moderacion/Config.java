@@ -27,15 +27,19 @@ public class Config {
       new Motivo("Alianza con Hacker", "3d", "5d", "7d")
    };
 
-   // ===== T-MOD: bans =====
+   // ===== T-MOD: bans (Helper-Bans + extras de T-Mod) =====
    public static final Motivo[] MOTIVOS_TMOD_BAN = new Motivo[]{
+      new Motivo("Bug Abuse", "3d", "7d", "14d"),
+      new Motivo("Alianza con Hacker", "3d", "5d", "7d"),
       new Motivo("Mentir al Staff", "7d", "14d", "30d"),
       new Motivo("Cheating Blatant", "30d", "30d", "30d"),
       new Motivo("Advertising", "30d", "30d", "30d")
    };
 
-   // ===== MOD: bans (mutes usan MOTIVOS_MUTE) =====
+   // ===== MOD: bans (bans de T-Mod + extras de Mod) =====
    public static final Motivo[] MOTIVOS_MOD_BAN = new Motivo[]{
+      new Motivo("Bug Abuse", "3d", "7d", "14d"),
+      new Motivo("Alianza con Hacker", "3d", "5d", "7d"),
       new Motivo("Mentir al Staff", "7d", "14d", "30d"),
       new Motivo("Cheating Blatant", "30d", "30d", "30d"),
       new Motivo("Advertising", "30d", "30d", "30d"),
@@ -45,51 +49,11 @@ public class Config {
       new Motivo("Estafa", "20d", "20d", "20d")
    };
 
-   public static boolean licenciaValida() {
-      return true;
-   }
+   // ===== MOD: mutes de Helper + bans de Mod =====
+   public static final Motivo[] MOTIVOS_MOD_COMPLETO = unir(MOTIVOS_MUTE, MOTIVOS_MOD_BAN);
 
-   public static boolean claveCorrecta(String intento) {
-      if (intento == null) {
-         return false;
-      }
-      try {
-         byte[] sal = HexFormat.of().parseHex(CLAVE_SAL);
-         PBEKeySpec spec = new PBEKeySpec(intento.toCharArray(), sal, CLAVE_ITERACIONES, 256);
-         byte[] hash = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
-         return MessageDigest.isEqual(hash, HexFormat.of().parseHex(CLAVE_HASH));
-      } catch (Exception e) {
-         return false;
-      }
-   }
-
-   private static String formatearMotivo(Motivo motivo, int nivel) {
-      return INCLUIR_NIVEL_EN_MOTIVO ? motivo.nombre() + " #" + nivel : motivo.nombre();
-   }
-
-   // /mute Nick Tiempo Motivo
-   public static String comandoMute(String usuario, Motivo motivo, int nivel) {
-      return "/mute " + usuario + " " + motivo.tiempo(nivel) + " " + formatearMotivo(motivo, nivel);
-   }
-
-   // /ban Nick Tiempo Motivo  o  /ipban Nick Tiempo Motivo
-   public static String comandoBan(String usuario, Motivo motivo, int nivel, boolean porIp) {
-      String cmd = porIp ? "/ipban " : "/ban ";
-      return cmd + usuario + " " + motivo.tiempo(nivel) + " " + formatearMotivo(motivo, nivel);
-   }
-
-   // Texto para copiar
-   public static String textoCopiable(String nick, String razon, String modalidad) {
-      return "Nick: " + nick + "\nRazon: " + razon + "\nMod: " + modalidad + "\nPruebas: ";
-   }
-
-   public static record Motivo(String nombre, String t1, String t2, String t3) {
-      public String tiempo(int nivel) {
-         switch (nivel) {
-            case 1 -> { return this.t1; }
-            case 2 -> { return this.t2; }
-            default -> { return this.t3; }
-         }
-      }
-   }
-}
+   private static Motivo[] unir(Motivo[] a, Motivo[] b) {
+      Motivo[] r = new Motivo[a.length + b.length];
+      System.arraycopy(a, 0, r, 0, a.length);
+      System.arraycopy(b, 0, r, a.length, b.length);
+      return
