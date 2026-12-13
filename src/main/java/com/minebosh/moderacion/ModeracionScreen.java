@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.Properties;
 import java.util.Random;
 import java.util.function.IntUnaryOperator;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -1223,7 +1223,7 @@ public class ModeracionScreen extends Screen {
    }
 
    // =====================================================================
-   // Registro global de comandos y mensajes
+   // Registro global de comandos enviados
    // =====================================================================
 
    private static final class RegistroModeracion {
@@ -1237,12 +1237,9 @@ public class ModeracionScreen extends Screen {
             return;
          }
          registrado = true;
-         ClientReceiveMessageEvents.GAME.register((mensaje, overlay) -> {
-            if (!overlay && mensaje != null) {
-               String texto = mensaje.getString();
-               if (texto != null && !texto.isBlank() && texto.toUpperCase(Locale.ROOT).contains("CONSOLA")) {
-                  agregar(Tipo.RESPUESTA, texto);
-               }
+         ClientSendMessageEvents.COMMAND.register(comando -> {
+            if (comando != null && !comando.isBlank()) {
+               agregar(Tipo.ACCION, "/" + comando);
             }
          });
       }
