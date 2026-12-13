@@ -19,7 +19,9 @@ public class Config {
       new Motivo("Insultos al servidor", "1h", "6h", "1d"),
       new Motivo("Insultos al Staff", "1h", "6h", "1d"),
       new Motivo("Links Inapropiados", "3h", "1d", "3d"),
-      new Motivo("Mentir al Staff", "15m", "1h", "6h")
+      new Motivo("Mentir al Staff", "15m", "1h", "6h"),
+      new Motivo("Toxicidad", "15m", "1h", "6h"),
+      new Motivo("Insultos", "15m", "1h", "6h")
    };
 
    // ===== HELPER: bans =====
